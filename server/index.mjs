@@ -9,6 +9,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const dist = path.join(root, 'dist');
 const port = Number(process.env.PORT ?? 4173);
+const basePrefix = '/school-work-desk';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -52,7 +53,10 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  let filePath = path.join(dist, decodeURIComponent(url.pathname));
+  let pathname = decodeURIComponent(url.pathname);
+  if (pathname === basePrefix) pathname = '/';
+  else if (pathname.startsWith(`${basePrefix}/`)) pathname = pathname.slice(basePrefix.length);
+  let filePath = path.join(dist, pathname);
   if (!filePath.startsWith(dist)) {
     res.writeHead(403);
     res.end('Forbidden');

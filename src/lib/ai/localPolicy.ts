@@ -189,7 +189,7 @@ export function searchChunks(query: string, chunks: SourceChunk[], sources: Sour
       const inHeading = countOccurrences(doc.terms.heading, token.value);
       const inKeywords = countOccurrences(doc.terms.keywords, token.value);
       const inText = countOccurrences(doc.terms.full, token.value);
-      const frequency = inHeading * 4 + inKeywords * 2.5 + inText;
+      const frequency = inHeading * 6 + inKeywords * 2.5 + inText;
       if (frequency > 0) {
         if (token.weight >= 0.5) matched.push(token.value);
         const idf = Math.log(1 + docs.length / (1 + (df.get(token.value) ?? 0)));
@@ -197,8 +197,11 @@ export function searchChunks(query: string, chunks: SourceChunk[], sources: Sour
       }
     }
     if (matched.length >= 2) score += matched.length * 2;
+    const headingMatches = queryTokens.filter((token) => doc.terms.heading.includes(token.value)).length;
+    if (headingMatches >= 2) score += 4;
     const queryWeight = Math.sqrt(queryTokens.reduce((sum, token) => sum + token.weight * token.weight, 0)) || 1;
-    score = score / queryWeight;
+    const lengthFactor = 1 + Math.log(1 + doc.terms.full.length / 700) * 0.45;
+    score = score / queryWeight / lengthFactor;
     return { chunk: doc.chunk, source: doc.source, score, matched };
   });
 
@@ -280,7 +283,7 @@ export function askPolicy(
   const results = searchChunks(trimmed, chunks, sources, 5);
   const minScore = options.minScore ?? 2.6;
   const strong = results.filter((item) => item.score >= minScore);
-  if (!strong.length || (strong[0].matched.length < 2 && strong[0].score < 5)) {
+  if (!strong.length || strong[0].matched.length < 2) {
     return {
       answer:
         '등록된 규정·지침 자료에서 관련 근거를 찾지 못했습니다. 일반 상식으로 답하지 않습니다. 담당 부서에 확인하시거나 규정 문서함에 자료를 먼저 등록해 주세요.',

@@ -6,7 +6,7 @@
 | 작성일 | 2026-12-06 |
 | 기준 문서 | `docs/DESIGN.md` v0.1 |
 | 구현 범위 | 파일럿 MVP (세 개의 방 전체) + 로컬 실행 모드 |
-| 현재 단계 | Phase 0~10 구현 완료, Firebase 전체 배포·마스터 관리자 운영 가능 |
+| 현재 단계 | Phase 0~11 구현 완료, 실제 문서·규정 검증 완료 |
 
 ## 1. 구현 전략
 
@@ -226,6 +226,21 @@
 > 관리자: <https://school-work-desk-app.web.app/admin/users>
 > 상세 계획·검증은 `docs/PLAN_MASTER_ADMIN.md`에 있다.
 
+### Phase 11 — 실제 HWPX·규정 문서 최종 검증 (완료)
+
+- [x] 실제 2026 겨울 현장체험학습 HWPX 라벨 17개 탐지
+- [x] 실제 HWPX 값 5개 채우기·구조 검증·SVG 미리보기
+- [x] 채운 HWPX 다운로드 후 kordoc 재파싱
+- [x] 2026 서울 현장체험학습 운영 길라잡이 실제 구간 18개 추가
+- [x] 실제 문서 기반 로컬 검색 7개 검증
+- [x] 실제 evidence 기반 원격 AI 4개 검증
+- [x] 검색 길이 패널티·heading 가산·2토큰 미만 “찾지 못함” 개선
+- [x] `npm run verify:real` 15/15 통과
+- [ ] 빈 학교 HWPX 양식 2~3종 확보 후 자동 제안 범위 확대
+- [ ] 학교규정집 원본 확보 후 규정 검색 최종 비교
+
+> 상세 계획·결과·한계는 `docs/PLAN_REAL_DOC_QA.md`에 있다.
+
 ## 3. 화면 목록
 
 | 경로 | 화면 | 상태 |
@@ -266,6 +281,8 @@
 - `scripts/eval-real-ai.mjs`: 실제 원격 AI 품질 점검
 - `functions/src/admin.mjs`: 세션·사용자 관리 API
 - `src/lib/adminApi.ts`, `src/pages/AdminUsers.tsx`: 관리자 사용자 관리 화면
+- `src/data/realFieldTripGuide.ts`: 실제 2026 서울 현장체험학습 길라잡이 검색 구간
+- `scripts/verify-real-docs.ts`: 실제 HWPX·규정 문서 검증
 
 ## 5. 수용 기준
 
@@ -282,6 +299,7 @@
 11. 실제 OpenCode 키로 4개 AI 작업이 통과하고, Functions 에뮬레이터에서 AI·HWPX가 동작한다.
 12. Firebase Hosting + Functions 배포 URL에서 원격 AI와 HWPX 생성·미리보기·다운로드가 동작한다.
 13. 마스터 관리자만 로그인 사용자를 추가·수정·삭제할 수 있고, 등록되지 않은 계정은 로그인할 수 없다.
+14. 실제 HWPX 값 채우기·재파싱과 실제 2026 서울 길라잡이 검색·원격 AI 인용 검증이 통과한다.
 
 ## 6. 실행
 

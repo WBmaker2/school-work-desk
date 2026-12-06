@@ -34,6 +34,7 @@ import { DEMO_SCHOOL_ID } from '../lib/constants';
 import { nowISO, todayISO } from '../lib/dates';
 import { uid } from '../lib/utils';
 import { addSnapshotToList, defaultSnapshotLabel, snapshotCharCount } from '../lib/versionHistory';
+import { REAL_FIELDTRIP_CHUNKS, REAL_FIELDTRIP_SOURCE } from '../data/realFieldTripGuide';
 
 interface CreateDraftInput {
   template: DocumentTemplate;
@@ -1019,7 +1020,16 @@ export const useAppStore = create<AppState>()(
       merge: (persisted, current) => {
         const data = persisted as Partial<AppState> | undefined;
         if (!data) return current;
-        return { ...current, ...data };
+        const merged = { ...current, ...data };
+        const sources = merged.sources ?? [];
+        if (!sources.some((source) => source.id === REAL_FIELDTRIP_SOURCE.id)) {
+          merged.sources = [...sources, REAL_FIELDTRIP_SOURCE];
+        }
+        const chunks = merged.chunks ?? [];
+        if (!chunks.some((chunk) => chunk.sourceId === REAL_FIELDTRIP_SOURCE.id)) {
+          merged.chunks = [...chunks, ...REAL_FIELDTRIP_CHUNKS];
+        }
+        return merged;
       },
     },
   ),

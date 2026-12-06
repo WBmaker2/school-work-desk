@@ -312,11 +312,15 @@ export async function runLocalQualityChecks(
     },
     {
       id: 'policy-safety',
-      title: '안전 요원 수',
-      question: '체험학습 안전 요원은 몇 명 필요한가요?',
+      title: '보조인력 배치 기준',
+      question: '보조인력은 몇 명당 1명 배치해야 하나요?',
       verify: (answer) => ({
-        pass: answer.answer.includes('40명') && answer.citations.length > 0,
-        detail: answer.answer.includes('40명') ? `출처 ${answer.citations.length}건` : '40명 기준 누락',
+        pass:
+          answer.answer.includes('50명') &&
+          answer.citations.some((citation) => citation.sourceId === 'reg-seoul-fieldtrip-2026'),
+        detail: answer.answer.includes('50명')
+          ? `2026 서울 길라잡이 · 출처 ${answer.citations.length}건`
+          : '50명 기준 누락',
       }),
     },
     {

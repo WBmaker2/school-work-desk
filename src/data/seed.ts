@@ -15,6 +15,7 @@ import type {
   Task,
 } from '../types';
 import { DEMO_SCHOOL_ID } from '../lib/constants';
+import { REAL_FIELDTRIP_CHUNKS, REAL_FIELDTRIP_SOURCE } from './realFieldTripGuide';
 import {
   addDaysISO,
   formatKoreanDate,
@@ -1304,8 +1305,8 @@ export function buildSeedData(): SeedData {
     members,
     templates,
     formTemplates: [],
-    sources,
-    chunks,
+    sources: [...sources, REAL_FIELDTRIP_SOURCE],
+    chunks: [...chunks, ...REAL_FIELDTRIP_CHUNKS],
     drafts,
     policyQueries,
     notices,

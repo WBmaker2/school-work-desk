@@ -72,6 +72,21 @@ npm run deploy:firebase    # Hosting 사이트 + ai/hwpx Functions
 - 실제 배포 환경에서 4개 AI 작업 품질 점검 4/4 통과, HWPX 미리보기·다운로드 확인.
 - 상세 결과와 배포 구성은 `docs/PLAN_FIREBASE_FUNCTIONS.md`에 있습니다.
 
+### 실제 문서 검증
+
+```bash
+npm run verify:real
+# 다른 실제 HWPX를 쓸 때
+REAL_HWPX="/path/to/form.hwpx" npm run verify:real
+```
+
+- 실제 2026학년도 겨울 현장체험학습 HWPX로 라벨 탐지·값 5개 채우기·구조 검증·SVG 미리보기·다운로드 재파싱을 확인합니다.
+- **2026 서울 현장체험학습 운영 길라잡이**(서울교육 2026-48)의 실제 구간 18개를 규정 레이더에 추가했습니다.
+- 실제 문서 기준 로컬 검색 7개·원격 AI 4개·HWPX 4개, 총 15개 검증을 실행합니다.
+- 결과와 한계는 `docs/PLAN_REAL_DOC_QA.md`에 정리했습니다.
+
+> 현재 확보한 HWPX는 빈 양식이 아니라 작성 완료된 계획서입니다. 빈 학교 양식 2~3종은 추가로 확보해야 합니다.
+
 ### 마스터 관리자·사용자 관리
 
 - **관리자 페이지**: <https://school-work-desk-app.web.app/admin/users>
@@ -89,7 +104,7 @@ npm run deploy:firebase    # Hosting 사이트 + ai/hwpx Functions
 npm test
 ```
 
-민감도·마스킹, 규정 검색, 공지 날짜 추출, 예산 계산, ICS, 신구대조표, 서식 체크, 주간 브리핑, HWPX 양식 채우기, AI 인용 검증, 파일럿 품질 지표·회귀 fixture, 본문 기록·복원을 테스트합니다. 총 61개 테스트입니다.
+민감도·마스킹, 규정 검색, 공지 날짜 추출, 예산 계산, ICS, 신구대조표, 서식 체크, 주간 브리핑, HWPX 양식 채우기, AI 인용 검증, 파일럿 품질 지표·회귀 fixture, 본문 기록·복원을 테스트합니다. 총 62개 테스트입니다.
 
 ## 세 개의 방
 

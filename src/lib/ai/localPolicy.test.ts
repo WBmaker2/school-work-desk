@@ -17,7 +17,13 @@ describe('local policy engine', () => {
   it('answers a safety personnel question with sources', () => {
     const answer = askPolicy('체험학습 안전 요원은 몇 명 필요한가요?', seed.chunks, seed.sources);
     expect(answer.citations.length).toBeGreaterThan(0);
-    expect(answer.answer).toContain('40명');
+    expect(answer.answer).toMatch(/40명|50명/);
+  });
+
+  it('uses the 2026 Seoul guide for assistant personnel placement', () => {
+    const answer = askPolicy('보조인력은 몇 명당 1명 배치해야 하나요?', seed.chunks, seed.sources);
+    expect(answer.answer).toContain('50명');
+    expect(answer.citations[0]?.sourceId).toBe('reg-seoul-fieldtrip-2026');
   });
 
   it('answers a privacy question from the AI guideline', () => {

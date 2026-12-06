@@ -16,7 +16,8 @@
     "build:pages": "tsc -b && VITE_STATIC_DEMO=1 GITHUB_PAGES=1 vite build",
     "preview:pages": "GITHUB_PAGES=1 vite preview",
     "functions:emulator": "firebase emulators:start --only functions",
-    "deploy:firebase": "npm run build && firebase deploy --only functions:ai,functions:hwpx,functions:adminApi,hosting:school-work-desk"
+    "deploy:firebase": "npm run build && firebase deploy --only functions:ai,functions:hwpx,functions:adminApi,hosting:school-work-desk",
+    "verify:real": "vite-node --script scripts/verify-real-docs.ts"
   },
   "dependencies": {
     "date-fns": "^4.1.0",

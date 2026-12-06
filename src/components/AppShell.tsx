@@ -229,7 +229,7 @@ export function AppShell() {
               <span>
                 {session?.isMaster
                   ? '마스터 관리자'
-                  : `${session?.role === 'admin' ? '관리자' : session?.role === 'staff' ? '부장·행정' : '교사'} · ${session?.demo ? '체험 모드' : '로그인'}`}
+                  : `${session?.role === 'admin' ? '관리자' : session?.role === 'staff' ? '부장·행정' : '교사'} · 로그인`}
               </span>
             </div>
             <IconButton label="로그아웃" onClick={handleLogout}>

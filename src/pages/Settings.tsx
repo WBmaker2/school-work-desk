@@ -162,7 +162,7 @@ export default function Settings() {
 
   const saveMyAffiliation = async (nextInput?: { schoolName: string; district: string }) => {
     const next = nextInput ?? { schoolName: mySchoolName.trim(), district: myDistrict.trim() };
-    if (session.demo || STATIC_DEMO) {
+    if (STATIC_DEMO) {
       setMyAffiliation(next);
       setMySchoolName(next.schoolName);
       setMyDistrict(next.district);
@@ -170,7 +170,7 @@ export default function Settings() {
       showToast({
         tone: 'success',
         title: next.schoolName || next.district ? '내 소속을 저장했습니다' : '학교 기본 정보를 사용합니다',
-        message: '체험 모드에서는 이 브라우저에만 저장됩니다.',
+        message: '정적 모드에서는 이 브라우저에만 저장됩니다.',
       });
       return;
     }
@@ -211,7 +211,7 @@ export default function Settings() {
       name: workspaceName.trim() || workspaceSchool.name,
       district: workspaceDistrict.trim() || workspaceSchool.district,
     };
-    if (session.demo || STATIC_DEMO) {
+    if (STATIC_DEMO) {
       updateSchool(next);
       workspaceDirty.current = false;
       return;
@@ -311,8 +311,8 @@ export default function Settings() {
             </p>
             <p className="settings-sync-note">
               <Database aria-hidden />
-              {session.demo || STATIC_DEMO
-                ? '체험 모드에서는 이 브라우저에만 저장됩니다.'
+              {STATIC_DEMO
+                ? '정적 모드에서는 이 브라우저에만 저장됩니다.'
                 : 'Firestore에 저장되어 내 계정에만 적용됩니다.'}
             </p>
 

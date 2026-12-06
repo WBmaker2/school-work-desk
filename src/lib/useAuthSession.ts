@@ -19,7 +19,7 @@ export function useAuthSession(): void {
       if (!active) return;
       if (!user) {
         const current = useAppStore.getState().session;
-        if (current && !current.demo) signOut();
+        if (current) signOut();
         return;
       }
       try {

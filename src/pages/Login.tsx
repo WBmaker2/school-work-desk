@@ -1,11 +1,9 @@
-import { AlertTriangle, ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2, KeyRound, LockKeyhole, ShieldCheck } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, ArrowLeft, BadgeCheck, CheckCircle2, KeyRound, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { AuthCredential } from 'firebase/auth';
-import { Badge, Button, Field, Input, Select } from '../components/ui';
-import { ROLE_META } from '../lib/constants';
+import { Button, Field, Input } from '../components/ui';
 import { AdminApiError, fetchSession } from '../lib/adminApi';
-import { STATIC_DEMO } from '../lib/deployment';
 import {
   completeGoogleRedirect,
   googleCredentialFromError,
@@ -16,7 +14,6 @@ import {
   signOutFirebase,
 } from '../lib/firebaseAuth';
 import { useAppStore } from '../store/useAppStore';
-import type { Role } from '../types';
 
 function errorCode(error: unknown): string {
   return error instanceof Error && 'code' in error ? String((error as Error & { code?: string }).code) : '';
@@ -57,23 +54,12 @@ function GoogleIcon() {
 }
 
 export default function Login() {
-  const members = useAppStore((state) => state.members);
   const session = useAppStore((state) => state.session);
   const school = useAppStore((state) => state.school);
-  const signIn = useAppStore((state) => state.signIn);
   const setAuthSession = useAppStore((state) => state.setAuthSession);
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/desk';
-  const candidates = useMemo(
-    () => members.filter((member) => member.schoolId === school.id && member.uid.startsWith('u-')).slice(0, 3),
-    [members, school.id],
-  );
-  const [selectedUid, setSelectedUid] = useState<string>(candidates[0]?.uid ?? '');
-  const [customOpen, setCustomOpen] = useState(false);
-  const [customName, setCustomName] = useState('');
-  const [customRole, setCustomRole] = useState<Role>('teacher');
-  const [error, setError] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailLoading, setEmailLoading] = useState(false);
@@ -89,15 +75,14 @@ export default function Login() {
     profile.isMaster ? '/admin/users' : from.startsWith('/admin') ? '/desk' : from;
 
   useEffect(() => {
-    if (session && !session.demo) {
+    if (session) {
       const destination = session.isMaster ? '/admin/users' : from.startsWith('/admin') ? '/desk' : from;
       navigate(destination, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.uid, session?.demo, session?.isMaster]);
+  }, [session?.uid, session?.isMaster]);
 
   useEffect(() => {
-    if (STATIC_DEMO) return;
     let active = true;
     completeGoogleRedirect()
       .then(async (user) => {
@@ -261,24 +246,6 @@ export default function Login() {
     }
   };
 
-  const start = () => {
-    if (customOpen) {
-      if (!customName.trim()) {
-        setError('이름을 입력해 주세요.');
-        return;
-      }
-      signIn({ name: customName.trim(), role: customRole });
-    } else {
-      const member = members.find((item) => item.uid === selectedUid);
-      if (!member) {
-        setError('체험 계정을 선택해 주세요.');
-        return;
-      }
-      signIn({ uid: member.uid, name: member.displayName, role: member.role });
-    }
-    navigate(from, { replace: true });
-  };
-
   return (
     <div className="login-page">
       <div className="login-main">
@@ -291,8 +258,8 @@ export default function Login() {
             <div className="eyebrow">교무실 로그인</div>
             <h1>오늘의 책상에<br />앉아 보세요.</h1>
             <p>
-              {school.name} 파일럿 workspace입니다. 등록된 Google 계정으로 로그인하거나, 아래 체험 계정으로
-              예시 문서·규정·공지를 둘러보세요.
+              {school.name} 파일럿 workspace입니다. 등록된 Google 계정으로 로그인해
+              문서·규정·공지를 확인하세요.
             </p>
           </div>
 
@@ -301,7 +268,7 @@ export default function Login() {
               <BadgeCheck aria-hidden />
               <div>
                 <strong>{session.name} 선생님으로 이미 로그인되어 있습니다.</strong>
-                <span>다른 역할을 확인하려면 아래에서 계정을 바꿀 수 있습니다.</span>
+                <span>앱에서 로그아웃한 뒤 다른 Google 계정으로 로그인할 수 있습니다.</span>
               </div>
               <Button variant="secondary" size="sm" onClick={() => navigate('/desk')}>
                 이어서 열기
@@ -317,43 +284,34 @@ export default function Login() {
                 <span>마스터 관리자가 등록한 Google 계정 이메일과 일치해야 합니다.</span>
               </div>
             </div>
-            {STATIC_DEMO ? (
-              <div className="static-demo-login-note">
-                <AlertTriangle aria-hidden />
-                <span>정적 데모에서는 Google 로그인을 사용할 수 없습니다. 아래 체험 계정을 이용해 주세요.</span>
-              </div>
-            ) : (
-              <>
-                {!pendingGoogle && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="lg"
-                    className="google-oauth-btn btn-pulse"
-                    loading={googleLoading}
-                    onClick={() => void completeGoogleLogin()}
-                    icon={<GoogleIcon />}
-                  >
-                    Google 계정으로 로그인
-                  </Button>
-                )}
-                <p className="google-master-note">
-                  마스터 관리자: <strong>ketarou85@gmail.com</strong>
-                </p>
-                {!emailFallbackOpen && !pendingGoogle && (
-                  <button
-                    type="button"
-                    className="text-link google-fallback-toggle"
-                    onClick={() => {
-                      setEmailFallbackOpen(true);
-                      setAuthError('');
-                      setResetMessage('');
-                    }}
-                  >
-                    기존 이메일·비밀번호로 로그인
-                  </button>
-                )}
-              </>
+            {!pendingGoogle && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                className="google-oauth-btn btn-pulse"
+                loading={googleLoading}
+                onClick={() => void completeGoogleLogin()}
+                icon={<GoogleIcon />}
+              >
+                Google 계정으로 로그인
+              </Button>
+            )}
+            <p className="google-master-note">
+              마스터 관리자: <strong>ketarou85@gmail.com</strong>
+            </p>
+            {!emailFallbackOpen && !pendingGoogle && (
+              <button
+                type="button"
+                className="text-link google-fallback-toggle"
+                onClick={() => {
+                  setEmailFallbackOpen(true);
+                  setAuthError('');
+                  setResetMessage('');
+                }}
+              >
+                기존 이메일·비밀번호로 로그인
+              </button>
             )}
           </div>
 
@@ -412,7 +370,7 @@ export default function Login() {
             </div>
           )}
 
-          {emailFallbackOpen && !pendingGoogle && !STATIC_DEMO && (
+          {emailFallbackOpen && !pendingGoogle && (
             <div className="google-login-card email-login-card">
               <div className="google-login-copy">
                 <span className="google-login-icon" aria-hidden><KeyRound /></span>
@@ -488,83 +446,11 @@ export default function Login() {
             </div>
           )}
 
-          <div className="login-divider"><span>또는 체험 계정으로 둘러보기</span></div>
-
-          {!customOpen ? (
-            <div className="account-picker" role="radiogroup" aria-label="체험 계정 선택">
-              {candidates.map((member) => {
-                const selected = member.uid === selectedUid;
-                return (
-                  <button
-                    key={member.uid}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    className={`account-card ${selected ? 'is-selected' : ''}`}
-                    onClick={() => {
-                      setSelectedUid(member.uid);
-                      setError('');
-                    }}
-                  >
-                    <span className="account-avatar" aria-hidden>{member.displayName.slice(0, 1)}</span>
-                    <span className="account-copy">
-                      <strong>{member.displayName}</strong>
-                      <span>{ROLE_META[member.role].label} · {member.department}</span>
-                    </span>
-                    <span className={`account-check ${selected ? 'is-on' : ''}`} aria-hidden>
-                      {selected && <CheckCircle2 />}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="custom-login">
-              <Field label="이름" htmlFor="custom-name" required>
-                <Input
-                  id="custom-name"
-                  value={customName}
-                  onChange={(event) => {
-                    setCustomName(event.target.value);
-                    setError('');
-                  }}
-                  placeholder="예: 홍길동"
-                  autoFocus
-                />
-              </Field>
-              <Field label="역할" htmlFor="custom-role" hint="역할에 따라 볼 수 있는 문서와 메뉴가 달라집니다.">
-                <Select id="custom-role" value={customRole} onChange={(event) => setCustomRole(event.target.value as Role)}>
-                  <option value="teacher">교사 · 내 문서·질문·마감</option>
-                  <option value="staff">부장·행정 · 학교 전체 열람</option>
-                  <option value="admin">관리자 · 멤버·자료·감사</option>
-                </Select>
-              </Field>
-            </div>
-          )}
-
-          {error && <p className="login-error" role="alert">{error}</p>}
-
-          <Button variant="primary" size="lg" className="login-submit btn-pulse" onClick={start}>
-            {customOpen ? '새 체험 계정으로 시작' : '선택한 계정으로 시작'} <ArrowRight aria-hidden />
-          </Button>
-
-          <button
-            type="button"
-            className="text-link login-alt"
-            onClick={() => {
-              setCustomOpen((open) => !open);
-              setError('');
-            }}
-          >
-            {customOpen ? '체험 계정 목록으로 돌아가기' : '다른 이름·역할로 시작하기'}
-          </button>
-
           <div className="login-note">
             <LockKeyhole aria-hidden />
             <p>
-              체험 계정은 로컬 예시 데이터를 사용합니다. Google 로그인 계정은 마스터 관리자가 등록한
-              이메일과 일치해야 하며, 등록되지 않은 계정은 접근할 수 없습니다. 학생 개인정보는 예시 데이터에
-              포함되지 않습니다.
+              Google 로그인 계정은 마스터 관리자가 등록한 이메일과 일치해야 하며,
+              등록되지 않은 계정은 접근할 수 없습니다. 학생 개인정보는 예시 데이터에 포함되지 않습니다.
             </p>
           </div>
         </div>

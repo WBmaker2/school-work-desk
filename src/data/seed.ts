@@ -1230,7 +1230,7 @@ export function buildSeedData(): SeedData {
       actorName: '김하늘',
       action: 'login',
       targetType: 'session',
-      detail: '체험 로그인',
+      detail: '로그인',
       createdAt: addDaysISO(today, -1),
     },
   ];

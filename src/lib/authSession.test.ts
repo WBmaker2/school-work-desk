@@ -91,10 +91,17 @@ describe('google auth session', () => {
     expect(useAppStore.getState().school.district).toBe('기본교육청');
   });
 
-  it('keeps demo sessions non-master', () => {
-    useAppStore.getState().signIn({ uid: 'u-kim', name: '김하늘', role: 'teacher' });
+  it('clears the session and returns to the workspace school on sign-out', () => {
+    useAppStore.getState().setSchoolContext({
+      workspace: { name: '기본학교', district: '기본교육청' },
+      mine: { schoolName: '내학교', district: '내교육청' },
+    });
+    useAppStore.getState().setAuthSession(profile());
+    useAppStore.getState().signOut();
     const state = useAppStore.getState();
-    expect(state.session?.demo).toBe(true);
-    expect(state.session?.isMaster).toBe(false);
+    expect(state.session).toBeNull();
+    expect(state.affiliation).toEqual({ schoolName: '', district: '' });
+    expect(state.school.name).toBe('기본학교');
+    expect(state.school.district).toBe('기본교육청');
   });
 });

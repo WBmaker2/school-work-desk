@@ -68,7 +68,6 @@ interface AppState extends SeedData {
   lastBriefingAt: string | null;
   affiliation: SchoolAffiliation;
   workspaceSchool: Pick<School, 'name' | 'district'>;
-  signIn: (input: { uid?: string; name: string; role: Role }) => void;
   setAuthSession: (profile: ManagedUser) => void;
   signOut: () => void;
   createDraft: (input: CreateDraftInput) => string;
@@ -222,38 +221,6 @@ export const useAppStore = create<AppState>()(
             email: profile.email,
             isMaster: profile.isMaster,
           },
-        });
-      },
-
-      signIn: ({ uid: memberUid, name, role }) => {
-        const state = get();
-        let member = memberUid
-          ? state.members.find((m) => m.uid === memberUid)
-          : state.members.find((m) => m.displayName === name && m.role === role);
-        if (!member) {
-          member = {
-            uid: uid('u'),
-            schoolId: DEMO_SCHOOL_ID,
-            role,
-            displayName: name.trim() || '교사',
-            department: role === 'admin' ? '관리자' : role === 'staff' ? '교무행정실' : '교사',
-            createdAt: nowISO(),
-          };
-          set({ members: [...state.members, member] });
-        }
-        const session: Session = {
-          uid: member.uid,
-          name: member.displayName,
-          role: member.role,
-          signedInAt: nowISO(),
-          demo: true,
-          isMaster: false,
-        };
-        set({ session });
-        get().addAudit({
-          action: 'login',
-          targetType: 'session',
-          detail: `${role === 'teacher' ? '교사' : role === 'staff' ? '부장·행정' : '관리자'} 체험 로그인`,
         });
       },
 
@@ -1037,7 +1004,6 @@ export const useAppStore = create<AppState>()(
       partialize: (state) => {
         const {
           toasts,
-          signIn,
           setAuthSession,
           signOut,
           createDraft,
@@ -1093,6 +1059,10 @@ export const useAppStore = create<AppState>()(
           };
         }
         if (!merged.affiliation) {
+          merged.affiliation = { schoolName: '', district: '' };
+        }
+        if (merged.session?.demo) {
+          merged.session = null;
           merged.affiliation = { schoolName: '', district: '' };
         }
         if (!merged.session) {

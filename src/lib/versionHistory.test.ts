@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { buildSeedData } from '../data/seed';
 import { addSnapshotToList, compareSnapshot, SNAPSHOT_LIMIT } from './versionHistory';
 import { useAppStore } from '../store/useAppStore';
+import { signInAsTestUser } from '../test/session';
 import type { DraftSnapshot, GeneratedDraft } from '../types';
 
 const seed = buildSeedData();
 
 function loginAsKim() {
-  useAppStore.getState().signIn({ uid: 'u-kim', name: '김하늘', role: 'teacher' });
+  signInAsTestUser();
 }
 
 function snapshot(overrides: Partial<DraftSnapshot> = {}): DraftSnapshot {

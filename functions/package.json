@@ -1,0 +1,15 @@
+{
+  "name": "school-work-desk-functions",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "firebase-functions": "^7.4.0",
+    "kordoc": "4.24.16",
+    "zod": "^3.25.56"
+  }
+}

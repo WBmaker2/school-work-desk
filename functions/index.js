@@ -1,0 +1,60 @@
+import { onRequest } from 'firebase-functions/v2/https';
+import { handleAiRequest } from './src/ai.mjs';
+import { handleHwpxRequest } from './src/hwpx.mjs';
+
+const runtime = {
+  region: 'us-central1',
+  timeoutSeconds: 300,
+  cors: true,
+  invoker: 'public',
+};
+
+function sendError(res, error) {
+  if (res.headersSent) {
+    res.end();
+    return;
+  }
+  const body = JSON.stringify({
+    error: {
+      code: 'FUNCTION_FAILED',
+      message: error instanceof Error ? error.message : '요청을 처리하지 못했습니다.',
+      retryable: true,
+    },
+  });
+  res.writeHead(500, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Content-Length': Buffer.byteLength(body),
+  });
+  res.end(body);
+}
+
+export const ai = onRequest(
+  {
+    ...runtime,
+    memory: '1GiB',
+  },
+  async (req, res) => {
+    try {
+      await handleAiRequest(req, res);
+    } catch (error) {
+      console.error('[ai] unhandled', error instanceof Error ? error.message : error);
+      sendError(res, error);
+    }
+  },
+);
+
+export const hwpx = onRequest(
+  {
+    ...runtime,
+    memory: '2GiB',
+  },
+  async (req, res) => {
+    try {
+      await handleHwpxRequest(req, res);
+    } catch (error) {
+      console.error('[hwpx] unhandled', error instanceof Error ? error.message : error);
+      sendError(res, error);
+    }
+  },
+);

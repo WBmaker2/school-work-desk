@@ -6,7 +6,7 @@
 | 작성일 | 2026-12-06 |
 | 기준 문서 | `docs/DESIGN.md` v0.1 |
 | 구현 범위 | 파일럿 MVP (세 개의 방 전체) + 로컬 실행 모드 |
-| 현재 단계 | Phase 0~8 구현 완료, 정적 데모 배포 완료·실제 학교 양식/Firebase 대기 |
+| 현재 단계 | Phase 0~9 구현 완료, 실제 AI 품질 검증·Firebase Blaze 연결 대기 |
 
 ## 1. 구현 전략
 
@@ -191,6 +191,21 @@
 > 배포: <https://wbmaker2.github.io/school-work-desk/>
 > 상세 계획과 검증 결과는 `docs/PLAN_STATIC_DEPLOY.md`에 있다.
 
+### Phase 9 — 실제 원격 AI 품질·Firebase Functions 이전 (완료/배포 대기)
+
+- [x] 실제 OpenCode Go 키로 원격 AI 연결
+- [x] `User-Agent`·`x-opencode-session` 헤더 추가
+- [x] 문서 출력 한도·브리핑 프롬프트 개선
+- [x] 규정 자동 질문의 AI 상태 경쟁 조건 수정
+- [x] `scripts/eval-real-ai.mjs` 실제 품질 점검 4개 작업
+- [x] 실제 모델 3회 연속 12/12 통과
+- [x] `functions/src` 공유 구현 + `server/*` re-export
+- [x] `ai`·`hwpx` Functions와 Hosting rewrite 구성
+- [x] Functions 에뮬레이터에서 원격 AI·HWPX 미리보기 확인
+- [ ] Firebase Blaze 결제 연결 후 Hosting + Functions 실배포
+
+> 상세 계획·품질 결과·배포 차단 사항은 `docs/PLAN_FIREBASE_FUNCTIONS.md`에 있다.
+
 ## 3. 화면 목록
 
 | 경로 | 화면 | 상태 |
@@ -226,6 +241,8 @@
 - `src/lib/ics.ts`, `src/lib/diff.ts`, `src/lib/dates.ts`, `src/lib/budget.ts`
 - `src/lib/versionHistory.ts`: 본문 기록 source·제한·비교
 - `src/lib/deployment.ts`: 정적 데모 감지·자산 경로·HWPX 안내
+- `functions/src/ai.mjs`, `functions/src/hwpx.mjs`: 개발 서버와 Functions 공유 구현
+- `scripts/eval-real-ai.mjs`: 실제 원격 AI 품질 점검
 
 ## 5. 수용 기준
 
@@ -239,6 +256,7 @@
 8. HWPX 내보내기 전·복원 전 본문이 자동 기록되고, 기록으로 복원할 수 있다.
 9. `npm test`, `npm run build`가 통과한다.
 10. GitHub Pages 정적 데모에서 로컬 AI·세 방·품질 콘솔·본문 기록이 동작하고, HWPX는 로컬 실행 안내를 보여준다.
+11. 실제 OpenCode 키로 4개 AI 작업이 통과하고, Functions 에뮬레이터에서 AI·HWPX가 동작한다.
 
 ## 6. 실행
 

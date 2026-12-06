@@ -45,6 +45,29 @@ npm run preview:pages   # 하위 경로 빌드 미리보기
 
 전체 HWPX 기능은 아래 로컬 실행에서 사용합니다.
 
+### 실제 원격 AI·Firebase Functions
+
+실제 OpenCode Go 키를 서버 환경에 연결하면 문서 초안·규정 답변·공지 추출·브리핑이
+`deepseek-v4.1-flash`로 동작합니다. 키는 브라우저에 넣지 않습니다.
+
+```bash
+cp .env.example .env.local
+# OPENCODE_API_KEY 설정 후
+npm run dev
+node scripts/eval-real-ai.mjs   # 실제 원격 AI 품질 점검
+```
+
+Firebase Functions·Hosting 배포 코드는 `functions/`, `firebase.json`에 있습니다.
+
+```bash
+npm run functions:emulator  # Functions 에뮬레이터
+npm run deploy:firebase    # Hosting + Functions (Blaze 플랜 필요)
+```
+
+- 새 Firebase 프로젝트 `school-work-desk-wbmaker2`를 만들었지만 현재 Spark 플랜이라
+  Functions 실배포는 Blaze 결제 연결 후 진행할 수 있습니다.
+- 상세 결과와 배포 준비 상태는 `docs/PLAN_FIREBASE_FUNCTIONS.md`에 있습니다.
+
 ### 테스트
 
 ```bash

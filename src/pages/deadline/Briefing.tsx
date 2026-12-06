@@ -24,7 +24,6 @@ import {
 } from '../../lib/dates';
 import { buildBriefing } from '../../lib/ai/localBriefing';
 import { generateBriefingRemote, getAiStatus } from '../../lib/ai/remote';
-import { useAiStatus } from '../../lib/ai/useAiStatus';
 import { openPrintPreview } from '../../lib/print';
 import { wait } from '../../lib/utils';
 import { useAppStore } from '../../store/useAppStore';
@@ -43,7 +42,6 @@ export default function Briefing() {
   const markBriefingGenerated = useAppStore((state) => state.markBriefingGenerated);
   const lastBriefingAt = useAppStore((state) => state.lastBriefingAt);
   const showToast = useAppStore((state) => state.showToast);
-  const aiStatus = useAiStatus();
   const [weekStart, setWeekStart] = useState(weekStartOfWeek());
   const [generating, setGenerating] = useState(false);
   const [generated, setGenerated] = useState(Boolean(lastBriefingAt));
@@ -75,7 +73,8 @@ export default function Briefing() {
     let tokensIn = 1800;
     let tokensOut = 420;
     let fallbackUsed = false;
-    const remoteAvailable = (settings.aiProvider ?? 'auto') !== 'local' && aiStatus.configured;
+    const status = await getAiStatus();
+    const remoteAvailable = (settings.aiProvider ?? 'auto') !== 'local' && status.configured;
 
     if (remoteAvailable) {
       try {

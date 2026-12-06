@@ -95,9 +95,10 @@ export default function PolicyAsk() {
     try {
       await wait(400);
       const evidence = buildEvidence(trimmed, chunks, sources, 6);
+      const status = await getAiStatus();
       const remoteAvailable =
         (settings.aiProvider ?? 'auto') !== 'local' &&
-        aiStatus.configured &&
+        status.configured &&
         evidence.length > 0;
       let answer: PolicyAnswer | null = null;
       let provider: 'local' | 'remote' | 'guard' = 'local';

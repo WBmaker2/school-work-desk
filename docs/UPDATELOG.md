@@ -37,4 +37,8 @@
 - GitHub Pages에 정적 데모를 배포했습니다: https://wbmaker2.github.io/school-work-desk/
 - 정적 데모에서는 AI가 로컬 규칙 엔진으로 동작하고, HWPX 변환·양식 채우기는 로컬 실행 안내와 함께 비활성화됩니다. 문서실·규정 레이더·마감 레이더·품질 콘솔·본문 기록은 배포된 데모에서도 사용할 수 있습니다.
 - main 브랜치에 푸시하면 GitHub Actions가 자동으로 빌드·배포합니다. 로컬의 전체 HWPX 기능은 `npm run dev` 또는 `npm start`에서 그대로 사용합니다.
-- 다음 단계는 실제 OpenCode 키로 품질을 평가하고, Firebase Functions 배포로 AI 계층을 옮기는 것입니다.
+- 실제 OpenCode Go 키로 원격 AI를 연결해 문서 초안·규정 답변·공지 추출·주간 브리핑 품질을 평가했습니다. 실제 모델은 deepseek-v4.1-flash이고, 3회 연속 12/12 점검을 통과했습니다.
+- 문서 초안이 중간에 끊기는 문제를 출력 한도와 스키마 오류 처리로 고쳤고, 주간 브리핑이 다음 주 준비까지 빠짐없이 언급하도록 프롬프트를 보강했습니다. 규정 질문을 바로 열 때 로컬로 답하던 문제도 수정했습니다.
+- AI와 HWPX 서버 코드를 Firebase Functions에서도 쓸 수 있게 정리하고, Functions 에뮬레이터에서 원격 AI 답변과 HWPX 미리보기를 확인했습니다.
+- Firebase Hosting과 Functions를 함께 배포할 수 있는 설정을 준비했습니다. 새 프로젝트가 Spark 플랜이라 Functions 실배포는 Blaze 결제 연결 후 진행할 수 있습니다.
+- 다음 단계는 Firebase 프로젝트를 Blaze로 연결한 뒤 배포 URL에서 원격 AI·HWPX를 최종 확인하는 것입니다.

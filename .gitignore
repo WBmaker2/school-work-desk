@@ -6,3 +6,8 @@ dist/
 .env.local
 .vite/
 coverage/
+
+# Local deployment environment files
+.env.*
+!.env.example
+functions/.env*

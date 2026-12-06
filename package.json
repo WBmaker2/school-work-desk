@@ -14,7 +14,9 @@
     "typecheck": "tsc -b --noEmit",
     "mock:ai": "node scripts/mock-ai-server.mjs",
     "build:pages": "tsc -b && VITE_STATIC_DEMO=1 GITHUB_PAGES=1 vite build",
-    "preview:pages": "GITHUB_PAGES=1 vite preview"
+    "preview:pages": "GITHUB_PAGES=1 vite preview",
+    "functions:emulator": "firebase emulators:start --only functions",
+    "deploy:firebase": "npm run build && firebase deploy --only hosting,functions"
   },
   "dependencies": {
     "date-fns": "^4.1.0",

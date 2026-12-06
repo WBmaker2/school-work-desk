@@ -6,7 +6,11 @@
 | 작성일 | 2026-12-06 |
 | 기준 문서 | `docs/DESIGN.md` 15.2 Phase 4, `docs/IMPLEMENTATION_PLAN.md` |
 | 이번 단계 | GitHub Pages 정적 배포 + API 없는 환경의 안전한 데모 모드 |
-| 상태 | 구현·검증·배포 완료 |
+| 상태 | 2026-12-06 배포 중지 (과거 기록) |
+
+> **2026-12-06 중지:** GitHub Pages 정적 데모 배포를 중지했다. 이 문서는 당시의 구현 기록이며,
+> 현재 배포는 Firebase Hosting만 사용한다. `.github/workflows/deploy-pages.yml`과
+> `build:pages` 스크립트는 삭제했다.
 
 ## 1. 왜 이 단계인가
 

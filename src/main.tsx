@@ -1,6 +1,6 @@
 import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, HashRouter } from 'react-router-dom';
+import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { useAppStore } from './store/useAppStore';
@@ -15,15 +15,13 @@ function FontScaleSync() {
   return null;
 }
 
-const Router = import.meta.env.VITE_STATIC_DEMO === '1' ? HashRouter : BrowserRouter;
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Router>
+    <BrowserRouter>
       <FontScaleSync />
       <AppErrorBoundary>
         <App />
       </AppErrorBoundary>
-    </Router>
+    </BrowserRouter>
   </StrictMode>,
 );

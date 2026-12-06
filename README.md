@@ -31,23 +31,9 @@ npm start
 - <http://localhost:4173>
 - 정적 파일과 HWPX API를 함께 제공하는 로컬 Node 서버입니다.
 
-### 정적 데모 (GitHub Pages)
+### Firebase Hosting·Functions 배포
 
-- **배포 주소**: <https://wbmaker2.github.io/school-work-desk/>
-- `main` 브랜치에 푸시하면 GitHub Actions가 `npm run build:pages`로 빌드해 Pages에 배포합니다.
-- 정적 데모에서는 AI가 **로컬 규칙 엔진**으로 동작합니다.
-- HWPX 생성·미리보기·양식 채우기는 kordoc Node 서버가 필요하므로 정적 데모에서는 안내와 함께 비활성화됩니다.
-- 문서실, 규정 레이더, 마감 레이더, 품질 콘솔, 본문 기록은 배포된 데모에서도 사용할 수 있습니다.
-- 하위 경로 배포를 위해 정적 데모는 HashRouter(`#/doc/...`)를 사용합니다.
-
-```bash
-npm run build:pages     # /school-work-desk/ 기준 정적 빌드
-npm run preview:pages   # 하위 경로 빌드 미리보기
-```
-
-전체 HWPX 기능은 아래 로컬 실행에서 사용합니다.
-
-### 실제 원격 AI·Firebase Functions
+GitHub Pages 정적 데모는 2026-12-06에 중지했습니다. 앞으로 배포는 **Firebase Hosting만** 사용합니다.
 
 실제 OpenCode Go 키를 서버 환경에 연결하면 문서 초안·규정 답변·공지 추출·브리핑이
 `deepseek-v4.1-flash`로 동작합니다. 키는 브라우저에 넣지 않습니다.

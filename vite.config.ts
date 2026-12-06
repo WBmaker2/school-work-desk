@@ -48,7 +48,7 @@ function hwpxApi(): Plugin {
 }
 
 export default defineConfig({
-  base: process.env.GITHUB_PAGES === '1' ? '/school-work-desk/' : '/',
+  base: '/',
   plugins: [react(), hwpxApi()],
   server: {
     port: 5173,

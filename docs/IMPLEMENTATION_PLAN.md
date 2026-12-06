@@ -177,7 +177,7 @@
 > 상세 계획과 검증 결과는 `docs/PLAN_DOC_HISTORY.md`에 있다.
 > AI 초안 적용 저장소 경로도 같은 자동 기록 규칙을 사용한다.
 
-### Phase 8 — 정적 배포·데모 모드 (완료)
+### Phase 8 — 정적 배포·데모 모드 (완료, 2026-12-06 배포 중지)
 
 - [x] GitHub Pages 하위 경로(`/school-work-desk/`) 빌드
 - [x] 정적 데모 HashRouter와 새로고침 대응
@@ -188,7 +188,7 @@
 - [x] GitHub Actions `main` 푸시 자동 배포
 - [x] README·업데이트 내역에 배포 URL 기록
 
-> 배포: <https://wbmaker2.github.io/school-work-desk/>
+> 2026-12-06: GitHub Pages 정적 데모 배포를 중지했다. 현재 배포는 Firebase Hosting만 사용한다.
 > 상세 계획과 검증 결과는 `docs/PLAN_STATIC_DEPLOY.md`에 있다.
 
 ### Phase 9 — 실제 원격 AI 품질·Firebase Functions 이전 (완료/배포 대기)
@@ -344,7 +344,7 @@
 7. 키보드만으로 로그인 → 문서 생성 → 규정 인용 → 내보내기 흐름을 완료할 수 있다.
 8. HWPX 내보내기 전·복원 전 본문이 자동 기록되고, 기록으로 복원할 수 있다.
 9. `npm test`, `npm run build`가 통과한다.
-10. GitHub Pages 정적 데모에서 로컬 AI·세 방·품질 콘솔·본문 기록이 동작하고, HWPX는 로컬 실행 안내를 보여준다.
+10. (2026-12-06 중지) GitHub Pages 정적 데모에서 로컬 AI·세 방·품질 콘솔·본문 기록이 동작하고, HWPX는 로컬 실행 안내를 보여준다.
 11. 실제 OpenCode 키로 4개 AI 작업이 통과하고, Functions 에뮬레이터에서 AI·HWPX가 동작한다.
 12. Firebase Hosting + Functions 배포 URL에서 원격 AI와 HWPX 생성·미리보기·다운로드가 동작한다.
 13. 마스터 관리자만 로그인 사용자를 추가·수정·삭제할 수 있고, 등록되지 않은 계정은 로그인할 수 없다.

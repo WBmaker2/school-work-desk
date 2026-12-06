@@ -68,7 +68,6 @@ export default function AdminUsers() {
   const setAuthSession = useAppStore((state) => state.setAuthSession);
   const showToast = useAppStore((state) => state.showToast);
   const [users, setUsers] = useState<ManagedUser[]>([]);
-  const [masterEmails, setMasterEmails] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -87,7 +86,6 @@ export default function AdminUsers() {
     try {
       const result = await fetchManagedUsers();
       setUsers(result.users);
-      setMasterEmails(result.masterEmails);
     } catch (err) {
       setError(
         err instanceof AdminApiError
@@ -131,7 +129,7 @@ export default function AdminUsers() {
         <PageHeader
           eyebrow="마스터 관리자"
           title="사용자 관리는 마스터 관리자만 할 수 있습니다"
-          description="ketarou85@gmail.com 마스터 계정으로 로그인하면 사용자를 추가·수정·삭제할 수 있습니다."
+          description="마스터 관리자 계정으로 로그인하면 사용자를 추가·수정·삭제할 수 있습니다."
         />
         <EmptyState
           icon={<ShieldCheck />}
@@ -292,7 +290,7 @@ export default function AdminUsers() {
         <Crown aria-hidden />
         <div>
           <strong>마스터 관리자</strong>
-          <p>{masterEmails.join(', ') || 'ketarou85@gmail.com'} · Google 계정으로 로그인하면 이 화면에 들어올 수 있습니다.</p>
+          <p>마스터 계정은 보호되어 있습니다. Google 계정으로 로그인하면 이 화면에 들어올 수 있습니다.</p>
         </div>
         <Badge tone="gold">보호된 계정</Badge>
       </div>

@@ -5,6 +5,7 @@ import { handleHwpxRequest } from './src/hwpx.mjs';
 import { handleAdminRequest } from './src/admin.mjs';
 
 const opencodeApiKey = defineSecret('OPENCODE_API_KEY');
+const masterAdminEmails = defineSecret('MASTER_ADMIN_EMAILS');
 
 const runtime = {
   region: 'us-central1',
@@ -68,6 +69,7 @@ export const adminApi = onRequest(
   {
     ...runtime,
     memory: '512MiB',
+    secrets: [masterAdminEmails],
   },
   async (req, res) => {
     try {

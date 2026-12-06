@@ -211,7 +211,7 @@
 ### Phase 10 — 마스터 관리자·사용자 관리 (완료)
 
 - [x] Firebase Auth 이메일·비밀번호 로그인
-- [x] `ketarou85@gmail.com`·`ketarou85@dc.es.kr` 마스터 지정
+- [x] 마스터 관리자 계정 지정
 - [x] `/admin/users` 마스터 전용 사용자 관리
 - [x] 사용자 추가·수정·삭제와 초기 비밀번호 설정
 - [x] Firestore 사용자 목록·감사 기록

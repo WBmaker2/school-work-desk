@@ -171,9 +171,6 @@ export default function Login() {
             >
               Google 계정으로 로그인
             </Button>
-            <p className="google-master-note">
-              마스터 관리자: <strong>ketarou85@gmail.com</strong>
-            </p>
           </div>
 
           {authError && (

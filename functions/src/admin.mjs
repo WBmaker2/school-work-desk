@@ -14,7 +14,7 @@ const WORKSPACE = 'schoolWorkDeskSettings';
 const WORKSPACE_DOC = 'school';
 const DEFAULT_WORKSPACE = { name: '우리 학교', district: '교육지원청' };
 const MASTER_EMAILS = new Set(
-  (process.env.MASTER_ADMIN_EMAILS ?? process.env.MASTER_ADMIN_EMAIL ?? 'ketarou85@gmail.com,ketarou85@dc.es.kr')
+  (process.env.MASTER_ADMIN_EMAILS ?? process.env.MASTER_ADMIN_EMAIL ?? '')
     .split(',')
     .map((value) => value.trim().toLowerCase())
     .filter(Boolean),

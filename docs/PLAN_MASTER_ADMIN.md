@@ -10,7 +10,7 @@
 
 ## 1. 목표
 
-`ketarou85@gmail.com`을 마스터 관리자로 지정하고, 마스터가 관리자 페이지에서
+마스터 계정을 지정하고, 마스터가 관리자 페이지에서
 로그인할 수 있는 선생님을 추가·수정·삭제할 수 있게 한다.
 
 - 마스터 관리자만 `/admin/users`에 접근한다.
@@ -20,8 +20,8 @@
 - 기존 체험 계정 로그인은 로컬 데모용으로 유지한다.
 
 > 첫 요청의 `ketaoru85@gmail.com`은 실제 Firebase 로그인 계정인
-> `ketarou85@gmail.com`의 오타로 보고, 실제 계정 기준으로 구현했다.
-> 현재 마스터는 `ketarou85@gmail.com`과 `ketarou85@dc.es.kr` 두 계정이다.
+> 첫 요청의 마스터 이메일 표기는 실제 Firebase 로그인 계정의 오타로 보고, 실제 계정 기준으로 구현했다.
+> 마스터 계정은 비공개 환경값으로 관리한다.
 > 필요하면 `MASTER_ADMIN_EMAILS` 환경값으로 변경할 수 있다.
 >
 > Google OAuth는 커스텀 Hosting 사이트의 OAuth 클라이언트 origin을
@@ -54,7 +54,7 @@
 ```
 
 - Firebase Web config는 공개 클라이언트 식별자이며 비밀값이 아니다.
-- 마스터 이메일은 기본 `ketarou85@gmail.com,ketarou85@dc.es.kr`; `MASTER_ADMIN_EMAILS`(쉼표 구분)로 변경 가능.
+- 마스터 이메일은 `MASTER_ADMIN_EMAILS` 시크릿(쉼표 구분)으로 관리한다. 코드와 공개 문서에는 실제 이메일을 두지 않는다.
 - 마스터는 첫 로그인 때 Firestore 사용자 문서가 자동 생성된다.
 - 일반 사용자는 마스터가 이메일·초기 비밀번호로 등록하며, 없거나 `active=false`이면 403.
 - 관리자 API는 사용자 추가·수정 시 Firebase Auth 사용자를 만들고 이메일 인증 상태로 표시한다.
@@ -139,7 +139,7 @@ Firestore 컬렉션 `schoolWorkDeskUsers/{email}`:
 
 ## 7. 수용 기준
 
-1. `ketarou85@gmail.com` 이메일로 마스터 관리자 로그인할 수 있다.
+1. 마스터 Google 계정으로 마스터 관리자 로그인할 수 있다.
 2. 마스터만 `/admin/users`에서 사용자 목록을 볼 수 있다.
 3. 사용자 추가·수정·삭제가 Firestore와 Firebase Auth에 반영된다.
 4. 등록되지 않은 계정은 로그인할 수 없다.
@@ -171,7 +171,7 @@ Firestore 컬렉션 `schoolWorkDeskUsers/{email}`:
 
 - 배포 URL: <https://school-work-desk-app.web.app>
 - 관리자 페이지: <https://school-work-desk-app.web.app/admin/users>
-- 마스터 계정: `ketarou85@gmail.com`, `ketarou85@dc.es.kr`
+- 마스터 계정은 비공개 환경값으로 관리한다.
 - Functions: `adminApi` (us-central1)
 - Firestore 컬렉션: `schoolWorkDeskUsers`, `schoolWorkDeskAdminAudit`
 - 실제 검증:

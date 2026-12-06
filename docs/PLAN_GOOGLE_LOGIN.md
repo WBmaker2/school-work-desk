@@ -102,7 +102,7 @@
 ## 7. 검증 결과 (2026-12-06)
 
 - Firebase Google 로그인 제공자 활성화 및 승인 도메인 확인
-- 마스터 `ketarou85@gmail.com` Google 로그인 → `/admin/users` 이동 확인
+- 마스터 Google 계정 로그인 → `/admin/users` 이동 확인
 - 관리자 화면에서 `wbmaker01@gmail.com`을 **비밀번호 없이** 교사로 등록
 - 로그아웃 후 해당 Google 계정으로 로그인 → 교사 대시보드 이동 확인
 - 검증용 Google 전용 사용자와 Firestore 문서·감사 로그는 모두 삭제

@@ -78,7 +78,7 @@ REAL_HWPX="/path/to/form.hwpx" npm run verify:real
 ### 마스터 관리자·사용자 관리
 
 - **관리자 페이지**: <https://school-work-desk-app.web.app/admin/users>
-- 마스터 계정: `ketarou85@gmail.com`, `ketarou85@dc.es.kr`
+- 마스터 계정은 Firebase Functions 시크릿(`MASTER_ADMIN_EMAILS`)으로 관리하며, 공개 문서에는 이메일을 적지 않습니다.
 - 로그인 화면에서 마스터 Google 계정으로 로그인하면 관리자 페이지로 이동합니다.
 - 마스터는 선생님의 Google 로그인 이메일·이름·역할·부서·소속 학교·소속 교육지원청·사용 여부를 추가·수정·삭제할 수 있습니다. 사용자는 등록된 Google 계정으로만 로그인합니다.
 - 로그인한 사용자는 설정 → 학교·멤버 → **내 소속**에서 자기 학교·교육지원청을 직접 등록할 수 있습니다. 내 소속이 없으면 관리자의 학교 기본 정보가 표시됩니다.

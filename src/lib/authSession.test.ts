@@ -36,8 +36,8 @@ describe('google auth session', () => {
   it('marks the master account and promotes it to the admin role', () => {
     useAppStore.getState().setAuthSession(
       profile({
-        email: 'ketarou85@gmail.com',
-        id: 'ketarou85@gmail.com',
+        email: 'master@example.com',
+        id: 'master@example.com',
         displayName: '마스터 관리자',
         role: 'admin',
         department: '관리자',

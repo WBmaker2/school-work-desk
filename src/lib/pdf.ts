@@ -1,3 +1,5 @@
+import { extractTextFromImage, isImageFile, type OcrProgress } from './ocr';
+
 export async function extractTextFromPdf(file: File): Promise<string> {
   const pdfjs = await import('pdfjs-dist');
   const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
@@ -25,12 +27,16 @@ export async function extractTextFromPdf(file: File): Promise<string> {
   return joined;
 }
 
-export async function extractTextFromFile(file: File): Promise<string> {
+export async function extractTextFromFile(
+  file: File,
+  onOcrProgress?: (progress: OcrProgress) => void,
+): Promise<string> {
   const name = file.name.toLowerCase();
   if (file.size > 20 * 1024 * 1024) {
     throw new Error('파일이 20MB를 넘습니다. 필요한 페이지만 나누어 올려 주세요.');
   }
   if (name.endsWith('.pdf')) return extractTextFromPdf(file);
   if (name.endsWith('.txt') || name.endsWith('.md')) return file.text();
-  throw new Error('PDF, TXT, MD 파일만 지원합니다.');
+  if (isImageFile(file)) return extractTextFromImage(file, onOcrProgress);
+  throw new Error('PDF, TXT, MD, PNG, JPG, WEBP, BMP 파일만 지원합니다.');
 }

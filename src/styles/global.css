@@ -5007,8 +5007,8 @@ table {
   color: #fff;
 }
 
-.sensitivity-box-green .sensitivity-choice button.is-active { background: var(--success); }
-.sensitivity-box-yellow .sensitivity-choice button.is-active { background: var(--amber); }
+.sensitivity-box-green .sensitivity-choice button.is-active { background: #237a4b; }
+.sensitivity-box-yellow .sensitivity-choice button.is-active { background: var(--amber); color: var(--ink); }
 .sensitivity-box-red .sensitivity-choice button.is-active { background: var(--red); }
 
 .sensitivity-red-note {
@@ -15404,4 +15404,53 @@ table {
 
 .admin-password-field {
   grid-column: 1 / -1;
+}
+
+/* Image OCR in notice add dialog */
+.ocr-progress {
+  display: grid;
+  gap: 7px;
+  margin-top: 9px;
+  padding: 11px 12px;
+  border: 1px solid color-mix(in srgb, var(--teal) 28%, var(--line));
+  border-radius: var(--radius-sm);
+  background: var(--teal-soft);
+}
+
+.ocr-progress-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--teal-deep);
+  font-size: 0.7rem;
+}
+
+.ocr-progress-head svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+
+.ocr-progress-head strong {
+  flex: 1;
+  font-size: 0.7rem;
+}
+
+.ocr-progress-head span {
+  font-size: 0.62rem;
+}
+
+.ocr-progress .progress {
+  gap: 0;
+}
+
+.ocr-progress .progress-meta {
+  display: none;
+}
+
+.ocr-progress p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.62rem;
+  line-height: 1.5;
 }

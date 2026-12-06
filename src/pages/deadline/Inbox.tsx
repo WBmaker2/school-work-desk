@@ -28,6 +28,7 @@ import {
   Modal,
   PageHeader,
   Panel,
+  ProgressBar,
   Select,
   SensitivityBadge,
   Textarea,
@@ -81,6 +82,7 @@ export default function Inbox() {
   const [newRawText, setNewRawText] = useState('');
   const [newSensitivity, setNewSensitivity] = useState<Sensitivity | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState<{ status: string; progress: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const visibleNotices = useMemo(() => {
@@ -273,15 +275,24 @@ export default function Inbox() {
   const handleFile = async (file?: File) => {
     if (!file) return;
     setUploading(true);
+    setOcrProgress(null);
     setError('');
     try {
-      const text = await extractTextFromFile(file);
+      const text = await extractTextFromFile(file, (progress) => setOcrProgress(progress));
       setNewRawText(text);
       if (!newTitle) setNewTitle(file.name.replace(/\.[^.]+$/, ''));
+      if (/^image\//i.test(file.type) || /\.(png|jpe?g|webp|bmp)$/i.test(file.name)) {
+        showToast({
+          tone: 'success',
+          title: '이미지에서 텍스트를 가져왔습니다',
+          message: '인식 결과를 원문에서 확인하고 필요한 부분을 고쳐 주세요.',
+        });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : '파일을 읽지 못했습니다.');
     } finally {
       setUploading(false);
+      setOcrProgress(null);
     }
   };
 
@@ -595,7 +606,7 @@ export default function Inbox() {
         open={addOpen}
         onClose={() => setAddOpen(false)}
         title="공지 추가"
-        description="텍스트를 붙여넣거나 PDF·TXT 파일에서 원문을 가져옵니다. 날짜는 교사가 확인한 뒤 확정됩니다."
+        description="텍스트를 붙여넣거나 PDF·TXT·이미지 파일에서 원문을 가져옵니다. 이미지는 브라우저에서 OCR로 읽고 외부 AI로 보내지 않습니다."
         size="xl"
         footer={
           <>
@@ -610,19 +621,30 @@ export default function Inbox() {
               <FileUp aria-hidden />
               <div>
                 <strong>공지 파일에서 텍스트 가져오기</strong>
-                <span>PDF, TXT, MD · 스캔 PDF는 텍스트 복사를 권장</span>
+                <span>PDF, TXT, MD, PNG, JPG, WEBP · 이미지는 브라우저에서 글자를 읽습니다</span>
               </div>
               <input
                 ref={fileRef}
                 type="file"
-                accept=".pdf,.txt,.md,application/pdf,text/plain"
-                aria-label="공지 PDF 파일 선택"
+                accept=".pdf,.txt,.md,.png,.jpg,.jpeg,.webp,.bmp,application/pdf,text/plain,image/png,image/jpeg,image/webp,image/bmp"
+                aria-label="공지 PDF·이미지·텍스트 파일 선택"
                 onChange={(event) => void handleFile(event.target.files?.[0])}
                 className="sr-only"
                 id="notice-file"
               />
               <Button variant="secondary" size="sm" loading={uploading} onClick={() => fileRef.current?.click()} icon={<FileUp aria-hidden />}>파일 선택</Button>
             </div>
+            {uploading && ocrProgress && (
+              <div className="ocr-progress" role="status">
+                <div className="ocr-progress-head">
+                  <Loader2 className="spin" aria-hidden />
+                  <strong>{ocrProgress.status}</strong>
+                  <span className="mono">{Math.round(ocrProgress.progress * 100)}%</span>
+                </div>
+                <ProgressBar value={ocrProgress.progress * 100} tone="success" label="이미지 텍스트 인식" />
+                <p>화면 캡처는 글자가 선명하고 여백이 있을수록 잘 읽힙니다. 인식 후 원문을 꼭 확인하세요.</p>
+              </div>
+            )}
             <Field label="공지 원문" htmlFor="notice-raw" hint="제목, 제출 기한, 제출 서류, 제출처가 포함되도록 붙여넣어 주세요." required>
               <Textarea
                 id="notice-raw"

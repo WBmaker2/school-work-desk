@@ -84,6 +84,7 @@ export default function Inbox() {
   const [uploading, setUploading] = useState(false);
   const [ocrProgress, setOcrProgress] = useState<{ status: string; progress: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const handleFileRef = useRef<(file?: File) => void>(() => undefined);
 
   const visibleNotices = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -280,7 +281,10 @@ export default function Inbox() {
     try {
       const text = await extractTextFromFile(file, (progress) => setOcrProgress(progress));
       setNewRawText(text);
-      if (!newTitle) setNewTitle(file.name.replace(/\.[^.]+$/, ''));
+      const isPastedImage = /^image\.(png|jpe?g|webp|bmp)$/i.test(file.name) || file.name === 'blob';
+      if (!newTitle) {
+        setNewTitle(isPastedImage ? '붙여넣은 화면 캡처' : file.name.replace(/\.[^.]+$/, ''));
+      }
       if (/^image\//i.test(file.type) || /\.(png|jpe?g|webp|bmp)$/i.test(file.name)) {
         showToast({
           tone: 'success',
@@ -295,6 +299,23 @@ export default function Inbox() {
       setOcrProgress(null);
     }
   };
+  handleFileRef.current = handleFile;
+
+  useEffect(() => {
+    if (!addOpen) return;
+    const onPaste = (event: ClipboardEvent) => {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      const imageItem = Array.from(items).find((item) => item.type.startsWith('image/'));
+      if (!imageItem) return;
+      const file = imageItem.getAsFile();
+      if (!file) return;
+      event.preventDefault();
+      void handleFileRef.current(file);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [addOpen]);
 
   const saveNotice = () => {
     if (!newTitle.trim() || !newRawText.trim()) {
@@ -606,7 +627,7 @@ export default function Inbox() {
         open={addOpen}
         onClose={() => setAddOpen(false)}
         title="공지 추가"
-        description="텍스트를 붙여넣거나 PDF·TXT·이미지 파일에서 원문을 가져옵니다. 이미지는 브라우저에서 OCR로 읽고 외부 AI로 보내지 않습니다."
+        description="텍스트를 붙여넣거나 PDF·TXT·이미지 파일에서 원문을 가져옵니다. 화면 캡처는 Ctrl+V로 붙여넣어도 되고, 이미지는 브라우저에서 OCR로 읽습니다."
         size="xl"
         footer={
           <>
@@ -621,7 +642,7 @@ export default function Inbox() {
               <FileUp aria-hidden />
               <div>
                 <strong>공지 파일에서 텍스트 가져오기</strong>
-                <span>PDF, TXT, MD, PNG, JPG, WEBP · 이미지는 브라우저에서 글자를 읽습니다</span>
+                <span>PDF, TXT, MD, PNG, JPG, WEBP · 화면 캡처는 Ctrl+V로 붙여넣어도 됩니다</span>
               </div>
               <input
                 ref={fileRef}

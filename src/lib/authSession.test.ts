@@ -49,6 +49,48 @@ describe('google auth session', () => {
     expect(state.session?.demo).toBe(false);
   });
 
+  it('applies the Firestore workspace school when the user has no affiliation', () => {
+    const before = useAppStore.getState().school;
+    useAppStore.getState().setSchoolContext({
+      workspace: { name: '새학교초등학교', district: '새교육지원청' },
+      mine: { schoolName: '', district: '' },
+    });
+    const after = useAppStore.getState().school;
+    expect(after.name).toBe('새학교초등학교');
+    expect(after.district).toBe('새교육지원청');
+    expect(after.id).toBe(before.id);
+  });
+
+  it('prefers the school and district the user registered', () => {
+    useAppStore.getState().setSchoolContext({
+      workspace: { name: '기본학교', district: '기본교육청' },
+      mine: { schoolName: '내학교', district: '내교육청' },
+    });
+    const state = useAppStore.getState();
+    expect(state.school.name).toBe('내학교');
+    expect(state.school.district).toBe('내교육청');
+    expect(state.workspaceSchool.name).toBe('기본학교');
+  });
+
+  it('falls back to the workspace value for a blank affiliation field', () => {
+    useAppStore.getState().setSchoolContext({
+      workspace: { name: '기본학교', district: '기본교육청' },
+      mine: { schoolName: '내학교', district: '' },
+    });
+    expect(useAppStore.getState().school.name).toBe('내학교');
+    expect(useAppStore.getState().school.district).toBe('기본교육청');
+  });
+
+  it('returns to the workspace school when the user clears their affiliation', () => {
+    useAppStore.getState().setSchoolContext({
+      workspace: { name: '기본학교', district: '기본교육청' },
+      mine: { schoolName: '내학교', district: '내교육청' },
+    });
+    useAppStore.getState().setMyAffiliation({ schoolName: '', district: '' });
+    expect(useAppStore.getState().school.name).toBe('기본학교');
+    expect(useAppStore.getState().school.district).toBe('기본교육청');
+  });
+
   it('keeps demo sessions non-master', () => {
     useAppStore.getState().signIn({ uid: 'u-kim', name: '김하늘', role: 'teacher' });
     const state = useAppStore.getState();

@@ -15454,3 +15454,37 @@ table {
   font-size: 0.62rem;
   line-height: 1.5;
 }
+
+.settings-sync-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 8px 0 0;
+  color: var(--ink-faint);
+  font-size: 0.63rem;
+  line-height: 1.45;
+}
+
+.settings-sync-note svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  color: var(--teal);
+}
+
+.settings-divider {
+  height: 1px;
+  margin: 16px 0 13px;
+  background: var(--line-faint);
+}
+
+.settings-subhead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+
+.settings-subhead strong {
+  font-size: 0.78rem;
+}

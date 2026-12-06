@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
-import { AdminApiError, fetchSession } from './adminApi';
+import { AdminApiError, fetchSession, fetchWorkspace } from './adminApi';
 import { signOutFirebase, subscribeAuth } from './firebaseAuth';
 import { STATIC_DEMO } from './deployment';
 
 export function useAuthSession(): void {
   const setAuthSession = useAppStore((state) => state.setAuthSession);
+  const setSchoolContext = useAppStore((state) => state.setSchoolContext);
+  const setMyAffiliation = useAppStore((state) => state.setMyAffiliation);
   const signOut = useAppStore((state) => state.signOut);
   const showToast = useAppStore((state) => state.showToast);
 
@@ -22,7 +24,22 @@ export function useAuthSession(): void {
       }
       try {
         const profile = await fetchSession();
-        if (active) setAuthSession(profile);
+        if (!active) return;
+        setAuthSession(profile);
+        try {
+          const context = await fetchWorkspace();
+          if (!active) return;
+          setSchoolContext({
+            workspace: { name: context.school.name, district: context.school.district },
+            mine: context.mine,
+          });
+        } catch {
+          if (!active) return;
+          setMyAffiliation({
+            schoolName: profile.schoolName ?? '',
+            district: profile.district ?? '',
+          });
+        }
       } catch (error) {
         if (!active) return;
         if (error instanceof AdminApiError && error.code === 'NETWORK') {
@@ -48,5 +65,5 @@ export function useAuthSession(): void {
       active = false;
       unsubscribe();
     };
-  }, [setAuthSession, signOut, showToast]);
+  }, [setAuthSession, setSchoolContext, setMyAffiliation, signOut, showToast]);
 }

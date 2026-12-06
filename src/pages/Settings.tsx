@@ -16,7 +16,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { UpdateLogModal } from '../components/UpdateLogModal';
 import {
@@ -43,6 +43,8 @@ import { formatCurrencyUSD, downloadBlob, safeFilename } from '../lib/utils';
 import { firstUpdateDate, updateLogSections } from '../lib/updatelog';
 import { useAppStore } from '../store/useAppStore';
 import { useAiStatus } from '../lib/ai/useAiStatus';
+import { AdminApiError, updateMyAffiliation, updateWorkspaceSchool } from '../lib/adminApi';
+import { STATIC_DEMO } from '../lib/deployment';
 import type { AiUsageRecord, AppSettings, Role } from '../types';
 
 type SettingsTab = 'school' | 'templates' | 'usage' | 'audit' | 'data';
@@ -62,7 +64,11 @@ export default function Settings() {
   const auditLogs = useAppStore((state) => state.auditLogs);
   const usage = useAppStore((state) => state.usage);
   const settings = useAppStore((state) => state.settings);
+  const affiliation = useAppStore((state) => state.affiliation);
+  const workspaceSchool = useAppStore((state) => state.workspaceSchool);
   const updateSchool = useAppStore((state) => state.updateSchool);
+  const setMyAffiliation = useAppStore((state) => state.setMyAffiliation);
+  const setSchoolContext = useAppStore((state) => state.setSchoolContext);
   const updateMemberRole = useAppStore((state) => state.updateMemberRole);
   const updateSettings = useAppStore((state) => state.updateSettings);
   const resetDemo = useAppStore((state) => state.resetDemo);
@@ -70,8 +76,14 @@ export default function Settings() {
   const navigate = useNavigate();
 
   const [tab, setTab] = useState<SettingsTab>('school');
-  const [schoolName, setSchoolName] = useState(school.name);
-  const [district, setDistrict] = useState(school.district);
+  const [mySchoolName, setMySchoolName] = useState(affiliation.schoolName);
+  const [myDistrict, setMyDistrict] = useState(affiliation.district);
+  const [savingAffiliation, setSavingAffiliation] = useState(false);
+  const [workspaceName, setWorkspaceName] = useState(workspaceSchool.name);
+  const [workspaceDistrict, setWorkspaceDistrict] = useState(workspaceSchool.district);
+  const [savingSchool, setSavingSchool] = useState(false);
+  const myDirty = useRef(false);
+  const workspaceDirty = useRef(false);
   const [auditFilter, setAuditFilter] = useState('all');
   const [auditSearch, setAuditSearch] = useState('');
   const [resetOpen, setResetOpen] = useState(false);
@@ -79,6 +91,19 @@ export default function Settings() {
   const [quota, setQuota] = useState(settings.dailyAiQuota);
   const [retention, setRetention] = useState(settings.retentionYears);
   const aiStatus = useAiStatus();
+
+  useEffect(() => {
+    if (myDirty.current) return;
+    setMySchoolName(affiliation.schoolName);
+    setMyDistrict(affiliation.district);
+  }, [affiliation.schoolName, affiliation.district]);
+
+  useEffect(() => {
+    if (workspaceDirty.current) return;
+    setWorkspaceName(workspaceSchool.name);
+    setWorkspaceDistrict(workspaceSchool.district);
+  }, [workspaceSchool.name, workspaceSchool.district]);
+
   const aiProvider = settings.aiProvider ?? 'auto';
   const remoteActive = aiProvider !== 'local' && aiStatus.configured;
 
@@ -114,7 +139,9 @@ export default function Settings() {
       exportedAt: new Date().toISOString(),
       app: 'school-work-desk',
       version: '0.1.0',
-      school: { name: schoolName, district },
+      school: { name: school.name, district: school.district },
+      affiliation,
+      workspaceSchool,
       members,
       templates,
       formTemplates,
@@ -133,8 +160,86 @@ export default function Settings() {
     showToast({ tone: 'success', title: '백업 파일을 내려받았습니다', message: '민감한 데이터가 포함될 수 있으니 안전하게 보관하세요.' });
   };
 
-  const saveSchool = () => {
-    updateSchool({ name: schoolName.trim() || school.name, district: district.trim() || school.district });
+  const saveMyAffiliation = async (nextInput?: { schoolName: string; district: string }) => {
+    const next = nextInput ?? { schoolName: mySchoolName.trim(), district: myDistrict.trim() };
+    if (session.demo || STATIC_DEMO) {
+      setMyAffiliation(next);
+      setMySchoolName(next.schoolName);
+      setMyDistrict(next.district);
+      myDirty.current = false;
+      showToast({
+        tone: 'success',
+        title: next.schoolName || next.district ? '내 소속을 저장했습니다' : '학교 기본 정보를 사용합니다',
+        message: '체험 모드에서는 이 브라우저에만 저장됩니다.',
+      });
+      return;
+    }
+    setSavingAffiliation(true);
+    try {
+      const context = await updateMyAffiliation(next);
+      setSchoolContext({
+        workspace: { name: context.school.name, district: context.school.district },
+        mine: context.mine,
+      });
+      setMySchoolName(context.mine.schoolName);
+      setMyDistrict(context.mine.district);
+      myDirty.current = false;
+      showToast({
+        tone: 'success',
+        title: context.mine.schoolName || context.mine.district ? '내 소속을 저장했습니다' : '학교 기본 정보를 사용합니다',
+        message: '내 화면과 문서 머리말에 적용됩니다.',
+      });
+    } catch (err) {
+      showToast({
+        tone: 'danger',
+        title: '내 소속을 저장하지 못했습니다',
+        message: err instanceof AdminApiError ? err.message : '잠시 후 다시 시도해 주세요.',
+      });
+    } finally {
+      setSavingAffiliation(false);
+    }
+  };
+
+  const clearMyAffiliation = () => {
+    setMySchoolName('');
+    setMyDistrict('');
+    void saveMyAffiliation({ schoolName: '', district: '' });
+  };
+
+  const saveSchool = async () => {
+    const next = {
+      name: workspaceName.trim() || workspaceSchool.name,
+      district: workspaceDistrict.trim() || workspaceSchool.district,
+    };
+    if (session.demo || STATIC_DEMO) {
+      updateSchool(next);
+      workspaceDirty.current = false;
+      return;
+    }
+    setSavingSchool(true);
+    try {
+      const context = await updateWorkspaceSchool(next);
+      setSchoolContext({
+        workspace: { name: context.school.name, district: context.school.district },
+        mine: context.mine,
+      });
+      setWorkspaceName(context.school.name);
+      setWorkspaceDistrict(context.school.district);
+      workspaceDirty.current = false;
+      showToast({
+        tone: 'success',
+        title: '학교 기본 정보를 저장했습니다',
+        message: '내 소속을 등록하지 않은 사용자에게 적용됩니다.',
+      });
+    } catch (err) {
+      showToast({
+        tone: 'danger',
+        title: '학교 기본 정보를 저장하지 못했습니다',
+        message: err instanceof AdminApiError ? err.message : '잠시 후 다시 시도해 주세요.',
+      });
+    } finally {
+      setSavingSchool(false);
+    }
   };
 
   const dataSummary = [
@@ -152,7 +257,7 @@ export default function Settings() {
       <PageHeader
         eyebrow="설정 · 감사"
         title="학교 workspace 설정"
-        description="학교 정보, 멤버 역할, AI 사용량, 감사 로그를 확인합니다. 파일럿 로컬 모드에서는 이 브라우저에만 저장됩니다."
+        description="내 소속, 학교 기본 정보, 멤버 역할, AI 사용량, 감사 로그를 확인합니다. 문서 데이터는 브라우저에, 계정·소속 정보는 Firestore에 저장됩니다."
         actions={<Badge tone="teal"><Sparkles aria-hidden /> 로컬 파일럿 v0.1</Badge>}
       />
 
@@ -167,16 +272,90 @@ export default function Settings() {
 
       <TabPanel value="school">
         <div className="settings-grid">
-          <Panel title="학교 정보" subtitle="대시보드와 문서 머리말에 사용됩니다.">
-            <Field label="학교 이름" htmlFor="settings-school-name">
-              <Input id="settings-school-name" value={schoolName} onChange={(event) => setSchoolName(event.target.value)} disabled={!isAdmin} />
+          <Panel title="내 소속" subtitle="내 화면과 문서 머리말에 표시할 학교·교육지원청입니다.">
+            <Field label="학교 이름" htmlFor="settings-my-school-name" hint="비워 두면 아래 학교 기본 정보가 표시됩니다.">
+              <Input
+                id="settings-my-school-name"
+                value={mySchoolName}
+                onChange={(event) => {
+                  myDirty.current = true;
+                  setMySchoolName(event.target.value);
+                }}
+                placeholder={workspaceSchool.name}
+              />
             </Field>
-            <Field label="교육지원청" htmlFor="settings-district">
-              <Input id="settings-district" value={district} onChange={(event) => setDistrict(event.target.value)} disabled={!isAdmin} />
+            <Field label="교육지원청" htmlFor="settings-my-district">
+              <Input
+                id="settings-my-district"
+                value={myDistrict}
+                onChange={(event) => {
+                  myDirty.current = true;
+                  setMyDistrict(event.target.value);
+                }}
+                placeholder={workspaceSchool.district}
+              />
             </Field>
             <div className="form-inline-actions">
-              {isAdmin ? <Button variant="secondary" onClick={saveSchool}>학교 정보 저장</Button> : <span className="muted small"><LockKeyhole aria-hidden /> 학교 정보는 관리자만 수정합니다.</span>}
+              <Button variant="secondary" onClick={() => void saveMyAffiliation()} loading={savingAffiliation}>
+                내 소속 저장
+              </Button>
+              {(mySchoolName || myDistrict || affiliation.schoolName || affiliation.district) && (
+                <Button variant="ghost" onClick={clearMyAffiliation} disabled={savingAffiliation}>
+                  학교 기본 정보 사용
+                </Button>
+              )}
             </div>
+            <p className="settings-sync-note">
+              <Info aria-hidden />
+              현재 표시: <strong>{school.name}</strong> · {school.district}
+            </p>
+            <p className="settings-sync-note">
+              <Database aria-hidden />
+              {session.demo || STATIC_DEMO
+                ? '체험 모드에서는 이 브라우저에만 저장됩니다.'
+                : 'Firestore에 저장되어 내 계정에만 적용됩니다.'}
+            </p>
+
+            {isAdmin && (
+              <>
+                <div className="settings-divider" />
+                <div className="settings-subhead">
+                  <strong>학교 기본 정보</strong>
+                  <Badge tone="navy">관리자</Badge>
+                </div>
+                <p className="settings-sync-note">소속을 등록하지 않은 사용자와 새 사용자에게 적용됩니다.</p>
+                <Field label="기본 학교 이름" htmlFor="settings-workspace-name">
+                  <Input
+                    id="settings-workspace-name"
+                    value={workspaceName}
+                    onChange={(event) => {
+                      workspaceDirty.current = true;
+                      setWorkspaceName(event.target.value);
+                    }}
+                  />
+                </Field>
+                <Field label="기본 교육지원청" htmlFor="settings-workspace-district">
+                  <Input
+                    id="settings-workspace-district"
+                    value={workspaceDistrict}
+                    onChange={(event) => {
+                      workspaceDirty.current = true;
+                      setWorkspaceDistrict(event.target.value);
+                    }}
+                  />
+                </Field>
+                <div className="form-inline-actions">
+                  <Button variant="secondary" onClick={() => void saveSchool()} loading={savingSchool}>
+                    학교 기본 정보 저장
+                  </Button>
+                </div>
+                <p className="settings-sync-note">
+                  <Database aria-hidden />
+                  Firestore에 저장되어 모든 사용자의 기본값으로 적용됩니다.
+                </p>
+              </>
+            )}
+
             <dl className="info-dl settings-dl">
               <div><dt>학교 ID</dt><dd className="mono">{school.id}</dd></div>
               <div><dt>workspace 시작</dt><dd>{formatShortKorean(school.createdAt.slice(0, 10))}</dd></div>

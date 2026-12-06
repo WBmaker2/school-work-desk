@@ -23,6 +23,11 @@ export interface School {
   createdAt: string;
 }
 
+export interface SchoolAffiliation {
+  schoolName: string;
+  district: string;
+}
+
 export interface Member {
   uid: string;
   schoolId: string;
@@ -280,6 +285,8 @@ export interface ManagedUser {
   displayName: string;
   role: Role;
   department: string;
+  schoolName?: string;
+  district?: string;
   active: boolean;
   isMaster: boolean;
   uid?: string;

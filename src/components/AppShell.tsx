@@ -150,7 +150,7 @@ export function AppShell() {
         </div>
 
         <div className="school-chip">
-          <span className="school-seal" aria-hidden>한</span>
+          <span className="school-seal" aria-hidden>{school.name.trim().slice(0, 1) || '한'}</span>
           <div>
             <strong>{school.name}</strong>
             <span>{school.district}</span>

@@ -10,6 +10,9 @@ const auth = getAuth();
 
 const USERS = 'schoolWorkDeskUsers';
 const ADMIN_AUDIT = 'schoolWorkDeskAdminAudit';
+const WORKSPACE = 'schoolWorkDeskSettings';
+const WORKSPACE_DOC = 'school';
+const DEFAULT_WORKSPACE = { name: '한샘초등학교', district: '서울특별시동부교육지원청' };
 const MASTER_EMAILS = new Set(
   (process.env.MASTER_ADMIN_EMAILS ?? process.env.MASTER_ADMIN_EMAIL ?? 'ketarou85@gmail.com,ketarou85@dc.es.kr')
     .split(',')
@@ -25,6 +28,8 @@ const CreateUserSchema = z.object({
   displayName: z.string().trim().min(1).max(80),
   role: RoleSchema,
   department: z.string().trim().max(80).default(''),
+  schoolName: z.string().trim().max(100).default(''),
+  district: z.string().trim().max(120).default(''),
   active: z.boolean().default(true),
   password: PasswordSchema,
 });
@@ -32,8 +37,22 @@ const UpdateUserSchema = z.object({
   displayName: z.string().trim().min(1).max(80).optional(),
   role: RoleSchema.optional(),
   department: z.string().trim().max(80).optional(),
+  schoolName: z.string().trim().max(100).optional(),
+  district: z.string().trim().max(120).optional(),
   active: z.boolean().optional(),
   password: PasswordSchema.optional(),
+});
+const MasterProfileSchema = z.object({
+  displayName: z.string().trim().min(1).max(80),
+  department: z.string().trim().max(80).default(''),
+});
+const WorkspaceSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  district: z.string().trim().min(1).max(120),
+});
+const AffiliationSchema = z.object({
+  schoolName: z.string().trim().max(100).default(''),
+  district: z.string().trim().max(120).default(''),
 });
 
 class AdminError extends Error {
@@ -81,6 +100,8 @@ function serialize(email, data) {
     displayName: data.displayName,
     role: data.role,
     department: data.department ?? defaultDepartment(data.role),
+    schoolName: data.schoolName ?? '',
+    district: data.district ?? '',
     active: Boolean(data.active),
     isMaster: isMasterEmail(email),
     uid: data.uid ?? undefined,
@@ -126,6 +147,8 @@ async function touchUser(email, decoded, { login = false } = {}) {
       displayName: decoded.name?.trim() || '마스터 관리자',
       role: 'admin',
       department: '관리자',
+      schoolName: '',
+      district: '',
       active: true,
       isMaster: true,
       uid: decoded.uid,
@@ -198,6 +221,19 @@ async function listUsers() {
     });
 }
 
+async function readWorkspace() {
+  const doc = await db.collection(WORKSPACE).doc(WORKSPACE_DOC).get();
+  if (!doc.exists) return { ...DEFAULT_WORKSPACE, source: 'default' };
+  const data = doc.data() ?? {};
+  return {
+    name: typeof data.name === 'string' && data.name.trim() ? data.name.trim() : DEFAULT_WORKSPACE.name,
+    district: typeof data.district === 'string' && data.district.trim() ? data.district.trim() : DEFAULT_WORKSPACE.district,
+    updatedAt: data.updatedAt,
+    updatedBy: data.updatedBy,
+    source: 'firestore',
+  };
+}
+
 async function audit(actor, action, targetEmail, detail) {
   await db.collection(ADMIN_AUDIT).add({
     actor,
@@ -255,6 +291,66 @@ async function handleSession(req, res) {
   sendJson(res, 200, { user: serialize(email, profile) });
 }
 
+async function handleWorkspace(req, res, profile, actorEmail) {
+  if (req.method === 'GET') {
+    sendJson(res, 200, {
+      school: await readWorkspace(),
+      mine: {
+        schoolName: profile.schoolName ?? '',
+        district: profile.district ?? '',
+      },
+    });
+    return;
+  }
+  if (req.method !== 'POST') throw new AdminError('METHOD_NOT_ALLOWED', '지원하지 않는 요청입니다.', 405);
+
+  const body = await readJsonBody(req);
+  const scope = body.scope === 'user' ? 'user' : 'workspace';
+
+  if (scope === 'user') {
+    const parsed = AffiliationSchema.safeParse(body);
+    if (!parsed.success) throw new AdminError('VALIDATION', '학교 이름과 교육지원청을 확인해 주세요.', 400);
+    const mine = {
+      schoolName: parsed.data.schoolName,
+      district: parsed.data.district,
+    };
+    await db.collection(USERS).doc(actorEmail).set(
+      { ...mine, updatedAt: new Date().toISOString() },
+      { merge: true },
+    );
+    await audit(
+      actorEmail,
+      'affiliation.update',
+      actorEmail,
+      `${mine.schoolName || '(기본)'} · ${mine.district || '(기본)'}`,
+    );
+    sendJson(res, 200, { school: await readWorkspace(), mine });
+    return;
+  }
+
+  if (!profile.isMaster && !isMasterEmail(actorEmail) && profile.role !== 'admin') {
+    throw new AdminError('FORBIDDEN', '관리자만 학교 기본 정보를 수정할 수 있습니다.', 403);
+  }
+  const parsed = WorkspaceSchema.safeParse(body);
+  if (!parsed.success) throw new AdminError('VALIDATION', '학교 이름과 교육지원청을 확인해 주세요.', 400);
+  const now = new Date().toISOString();
+  const data = {
+    name: parsed.data.name,
+    district: parsed.data.district,
+    updatedAt: now,
+    updatedBy: actorEmail,
+  };
+  await db.collection(WORKSPACE).doc(WORKSPACE_DOC).set(data, { merge: true });
+  await audit(actorEmail, 'workspace.update', 'school', `${data.name} · ${data.district}`);
+  sendJson(res, 200, {
+    school: { ...data, source: 'firestore' },
+    mine: {
+      schoolName: profile.schoolName ?? '',
+      district: profile.district ?? '',
+    },
+  });
+}
+
 async function handleUsers(req, res, actorEmail) {
   if (req.method === 'GET') {
     sendJson(res, 200, { users: await listUsers(), masterEmails: [...MASTER_EMAILS] });
@@ -285,6 +381,8 @@ async function handleUsers(req, res, actorEmail) {
       displayName: input.displayName,
       role: input.role,
       department: input.department || defaultDepartment(input.role),
+      schoolName: input.schoolName,
+      district: input.district,
       active: input.active,
       isMaster: false,
       uid: authUser.uid,
@@ -302,7 +400,29 @@ async function handleUsers(req, res, actorEmail) {
   const ref = db.collection(USERS).doc(targetEmail);
   const doc = await ref.get();
   if (!doc.exists) throw new AdminError('USER_NOT_FOUND', '사용자를 찾지 못했습니다.', 404);
-  if (isMasterEmail(targetEmail)) throw new AdminError('MASTER_PROTECTED', '마스터 관리자는 수정할 수 없습니다.', 403);
+
+  if (isMasterEmail(targetEmail)) {
+    if (action !== 'updateMaster') {
+      throw new AdminError('MASTER_PROTECTED', '마스터 관리자의 역할·상태·삭제는 변경할 수 없습니다.', 403);
+    }
+    const parsed = MasterProfileSchema.safeParse(body.patch);
+    if (!parsed.success) throw new AdminError('VALIDATION', '마스터 관리자 이름과 부서를 확인해 주세요.', 400);
+    const patch = {
+      displayName: parsed.data.displayName,
+      department: parsed.data.department || '관리자',
+      updatedAt: new Date().toISOString(),
+    };
+    await ref.set(patch, { merge: true });
+    const authUser = await findAuthUser(targetEmail);
+    if (authUser) {
+      await auth.updateUser(authUser.uid, { displayName: patch.displayName }).catch((error) => {
+        console.warn('[admin] master auth displayName update failed', error instanceof Error ? error.message : error);
+      });
+    }
+    await audit(actorEmail, 'updateMaster', targetEmail, `${patch.displayName} · ${patch.department}`);
+    sendJson(res, 200, { users: await listUsers() });
+    return;
+  }
 
   if (action === 'update') {
     const parsed = UpdateUserSchema.safeParse(body.patch);
@@ -356,6 +476,12 @@ export async function handleAdminRequest(req, res) {
     if (path === '/api/session') {
       if (req.method !== 'GET') throw new AdminError('METHOD_NOT_ALLOWED', '지원하지 않는 요청입니다.', 405);
       await handleSession(req, res);
+      return;
+    }
+    if (path === '/api/workspace') {
+      const { decoded, email } = await authenticate(req);
+      const profile = await touchUser(email, decoded, { login: false });
+      await handleWorkspace(req, res, profile, email);
       return;
     }
     if (path === '/api/admin/users' || path.startsWith('/api/admin/users/')) {

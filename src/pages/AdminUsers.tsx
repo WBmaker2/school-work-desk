@@ -32,6 +32,7 @@ import {
   deleteManagedUser,
   fetchManagedUsers,
   updateManagedUser,
+  updateMasterProfile,
   type ManagedUserInput,
 } from '../lib/adminApi';
 import { formatShortKorean } from '../lib/dates';
@@ -45,6 +46,8 @@ const DEFAULT_FORM: ManagedUserInput = {
   displayName: '',
   role: 'teacher',
   department: '교사',
+  schoolName: '',
+  district: '',
   active: true,
   password: '',
 };
@@ -63,6 +66,7 @@ function roleTone(role: Role): 'teal' | 'navy' | 'amber' {
 
 export default function AdminUsers() {
   const session = useAppStore((state) => state.session);
+  const setAuthSession = useAppStore((state) => state.setAuthSession);
   const showToast = useAppStore((state) => state.showToast);
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [masterEmails, setMasterEmails] = useState<string[]>([]);
@@ -107,7 +111,7 @@ export default function AdminUsers() {
     return users.filter((user) => {
       if (roleFilter !== 'all' && user.role !== roleFilter) return false;
       if (!keyword) return true;
-      return [user.displayName, user.email, user.department].some((value) =>
+      return [user.displayName, user.email, user.department, user.schoolName ?? '', user.district ?? ''].some((value) =>
         value.toLowerCase().includes(keyword),
       );
     });
@@ -156,6 +160,8 @@ export default function AdminUsers() {
       displayName: user.displayName,
       role: user.role,
       department: user.department,
+      schoolName: user.schoolName ?? '',
+      district: user.district ?? '',
       active: user.active,
     });
     setPassword('');
@@ -190,24 +196,39 @@ export default function AdminUsers() {
     }
     setSaving(true);
     try {
-      const nextUsers = editing
-        ? await updateManagedUser(editing.email, {
+      const nextUsers = editing?.isMaster
+        ? await updateMasterProfile(editing.email, {
             displayName: form.displayName,
-            role: form.role,
             department: form.department,
-            active: form.active,
-            ...(password ? { password } : {}),
           })
-        : await createManagedUser({
-            ...form,
-            email: form.email.trim().toLowerCase(),
-            password,
-          });
+        : editing
+          ? await updateManagedUser(editing.email, {
+              displayName: form.displayName,
+              role: form.role,
+              department: form.department,
+              schoolName: form.schoolName ?? '',
+              district: form.district ?? '',
+              active: form.active,
+              ...(password ? { password } : {}),
+            })
+          : await createManagedUser({
+              ...form,
+              email: form.email.trim().toLowerCase(),
+              password,
+            });
       setUsers(nextUsers);
+      if (editing?.isMaster && session?.email?.toLowerCase() === editing.email.toLowerCase()) {
+        const updated = nextUsers.find((user) => user.email === editing.email);
+        if (updated) setAuthSession(updated);
+      }
       setFormOpen(false);
       showToast({
         tone: 'success',
-        title: editing ? '사용자 정보를 수정했습니다' : '사용자를 추가했습니다',
+        title: editing?.isMaster
+          ? '마스터 관리자 정보를 수정했습니다'
+          : editing
+            ? '사용자 정보를 수정했습니다'
+            : '사용자를 추가했습니다',
         message: editing
           ? `${form.displayName} 선생님의 정보가 업데이트되었습니다.`
           : `${form.displayName} 선생님이 이메일·비밀번호로 로그인할 수 있습니다.`,
@@ -364,7 +385,12 @@ export default function AdminUsers() {
                 </span>
                 <div className="admin-user-actions" role="cell" data-label="관리">
                   {user.isMaster ? (
-                    <Badge tone="gold">보호</Badge>
+                    <>
+                      <Button variant="ghost" size="sm" onClick={() => openEdit(user)} icon={<Pencil aria-hidden />}>
+                        수정
+                      </Button>
+                      <Badge tone="gold">보호</Badge>
+                    </>
                   ) : (
                     <>
                       <Button variant="ghost" size="sm" onClick={() => openEdit(user)} icon={<Pencil aria-hidden />}>
@@ -400,8 +426,8 @@ export default function AdminUsers() {
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
-        title={editing ? '사용자 정보 수정' : '로그인 사용자 추가'}
-        description={editing ? '이메일은 변경할 수 없습니다. 이름·역할·부서·사용 여부를 수정합니다.' : '선생님이 로그인할 이메일을 등록합니다.'}
+        title={editing?.isMaster ? '마스터 관리자 정보 수정' : editing ? '사용자 정보 수정' : '로그인 사용자 추가'}
+        description={editing?.isMaster ? '마스터 관리자의 이름과 부서만 수정할 수 있습니다. 이메일·역할·사용 여부는 보호됩니다.' : editing ? '이메일은 변경할 수 없습니다. 이름·역할·부서·사용 여부를 수정합니다.' : '선생님이 로그인할 이메일을 등록합니다.'}
         size="md"
         footer={
           <>
@@ -439,7 +465,7 @@ export default function AdminUsers() {
             />
           </Field>
           <Field label="역할" htmlFor="admin-user-role" hint={ROLE_META[form.role].description}>
-            <Select id="admin-user-role" value={form.role} onChange={(event) => setRole(event.target.value as Role)}>
+            <Select id="admin-user-role" value={form.role} onChange={(event) => setRole(event.target.value as Role)} disabled={Boolean(editing?.isMaster)}>
               <option value="teacher">교사</option>
               <option value="staff">부장·행정</option>
               <option value="admin">관리자</option>
@@ -453,29 +479,53 @@ export default function AdminUsers() {
               placeholder="예: 3학년 담임"
             />
           </Field>
-          <Field
-            label={editing ? '새 비밀번호' : '초기 비밀번호'}
-            htmlFor="admin-user-password"
-            required={!editing}
-            hint={editing ? '변경할 때만 입력하세요. 비우면 기존 비밀번호를 유지합니다.' : '8자 이상. 선생님께 전달할 임시 비밀번호입니다.'}
-            className="admin-password-field"
-          >
-            <Input
-              id="admin-user-password"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="new-password"
-              placeholder={editing ? '변경하지 않으려면 비워 두세요' : '8자 이상'}
-            />
-          </Field>
+          {!editing?.isMaster && (
+            <>
+              <Field label="소속 학교" htmlFor="admin-user-school" hint="비워 두면 학교 기본 정보가 표시됩니다.">
+                <Input
+                  id="admin-user-school"
+                  value={form.schoolName ?? ''}
+                  onChange={(event) => setForm((current) => ({ ...current, schoolName: event.target.value }))}
+                  placeholder="예: 한샘초등학교"
+                />
+              </Field>
+              <Field label="소속 교육지원청" htmlFor="admin-user-district">
+                <Input
+                  id="admin-user-district"
+                  value={form.district ?? ''}
+                  onChange={(event) => setForm((current) => ({ ...current, district: event.target.value }))}
+                  placeholder="예: 서울특별시동부교육지원청"
+                />
+              </Field>
+            </>
+          )}
+          {!editing?.isMaster && (
+            <Field
+              label={editing ? '새 비밀번호' : '초기 비밀번호'}
+              htmlFor="admin-user-password"
+              required={!editing}
+              hint={editing ? '변경할 때만 입력하세요. 비우면 기존 비밀번호를 유지합니다.' : '8자 이상. 선생님께 전달할 임시 비밀번호입니다.'}
+              className="admin-password-field"
+            >
+              <Input
+                id="admin-user-password"
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="new-password"
+                placeholder={editing ? '변경하지 않으려면 비워 두세요' : '8자 이상'}
+              />
+            </Field>
+          )}
         </div>
-        <Checkbox
-          checked={form.active}
-          onChange={(checked) => setForm((current) => ({ ...current, active: checked }))}
-          label="로그인 허용"
-          description="체크를 해제하면 이 사용자는 다음 로그인부터 접근할 수 없습니다."
-        />
+        {!editing?.isMaster && (
+          <Checkbox
+            checked={form.active}
+            onChange={(checked) => setForm((current) => ({ ...current, active: checked }))}
+            label="로그인 허용"
+            description="체크를 해제하면 이 사용자는 다음 로그인부터 접근할 수 없습니다."
+          />
+        )}
       </Modal>
 
       <Modal

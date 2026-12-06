@@ -22,6 +22,7 @@ import type {
   PolicyQuery,
   Role,
   School,
+  SchoolAffiliation,
   Sensitivity,
   Session,
   SourceChunk,
@@ -65,6 +66,8 @@ interface AppState extends SeedData {
   session: Session | null;
   toasts: Toast[];
   lastBriefingAt: string | null;
+  affiliation: SchoolAffiliation;
+  workspaceSchool: Pick<School, 'name' | 'district'>;
   signIn: (input: { uid?: string; name: string; role: Role }) => void;
   setAuthSession: (profile: ManagedUser) => void;
   signOut: () => void;
@@ -114,6 +117,12 @@ interface AppState extends SeedData {
   }) => void;
   updateMemberRole: (memberUid: string, role: Role) => void;
   updateSchool: (patch: Partial<Pick<School, 'name' | 'district'>>) => void;
+  setSchoolContext: (input: {
+    workspace: Pick<School, 'name' | 'district'>;
+    mine: SchoolAffiliation;
+  }) => void;
+  setMyAffiliation: (mine: SchoolAffiliation) => void;
+  setWorkspaceSchool: (workspace: Pick<School, 'name' | 'district'>) => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
   recordAiCall: (input: {
     action: AuditAction;
@@ -182,6 +191,8 @@ export const useAppStore = create<AppState>()(
       session: null,
       toasts: [],
       lastBriefingAt: null,
+      affiliation: { schoolName: '', district: '' },
+      workspaceSchool: { name: seed.school.name, district: seed.school.district },
 
       setAuthSession: (profile) => {
         const state = get();
@@ -251,7 +262,11 @@ export const useAppStore = create<AppState>()(
         if (state.session) {
           get().addAudit({ action: 'logout', targetType: 'session' });
         }
-        set({ session: null });
+        set({
+          session: null,
+          affiliation: { schoolName: '', district: '' },
+          school: { ...state.school, ...state.workspaceSchool },
+        });
       },
 
       createDraft: ({ template, generated, memo, masked, sensitivity, manual }) => {
@@ -876,9 +891,49 @@ export const useAppStore = create<AppState>()(
       },
 
       updateSchool: (patch) => {
-        set({ school: { ...get().school, ...patch } });
-        get().addAudit({ action: 'settings.update', targetType: 'school', targetTitle: get().school.name, detail: '학교 정보 변경' });
-        get().showToast({ tone: 'success', title: '학교 정보를 저장했습니다' });
+        const workspace = get().workspaceSchool;
+        get().setWorkspaceSchool({
+          name: patch.name ?? workspace.name,
+          district: patch.district ?? workspace.district,
+        });
+        get().addAudit({ action: 'settings.update', targetType: 'school', targetTitle: get().school.name, detail: '학교 기본 정보 변경' });
+        get().showToast({ tone: 'success', title: '학교 기본 정보를 저장했습니다' });
+      },
+
+      setSchoolContext: ({ workspace, mine }) => {
+        set({
+          affiliation: mine,
+          workspaceSchool: workspace,
+          school: {
+            ...get().school,
+            name: mine.schoolName.trim() || workspace.name,
+            district: mine.district.trim() || workspace.district,
+          },
+        });
+      },
+
+      setMyAffiliation: (mine) => {
+        const workspace = get().workspaceSchool;
+        set({
+          affiliation: mine,
+          school: {
+            ...get().school,
+            name: mine.schoolName.trim() || workspace.name,
+            district: mine.district.trim() || workspace.district,
+          },
+        });
+      },
+
+      setWorkspaceSchool: (workspace) => {
+        const mine = get().affiliation;
+        set({
+          workspaceSchool: workspace,
+          school: {
+            ...get().school,
+            name: mine.schoolName.trim() || workspace.name,
+            district: mine.district.trim() || workspace.district,
+          },
+        });
       },
 
       updateSettings: (patch) => {
@@ -946,7 +1001,14 @@ export const useAppStore = create<AppState>()(
 
       resetDemo: () => {
         const fresh = buildSeedData();
-        set({ ...fresh, session: null, toasts: [], lastBriefingAt: null });
+        set({
+          ...fresh,
+          session: null,
+          toasts: [],
+          lastBriefingAt: null,
+          affiliation: { schoolName: '', district: '' },
+          workspaceSchool: { name: fresh.school.name, district: fresh.school.district },
+        });
       },
 
       showToast: (toast) => {
@@ -1006,6 +1068,9 @@ export const useAppStore = create<AppState>()(
           submitQualityFeedback,
           updateMemberRole,
           updateSchool,
+          setSchoolContext,
+          setMyAffiliation,
+          setWorkspaceSchool,
           updateSettings,
           recordAiCall,
           addAudit,
@@ -1021,6 +1086,18 @@ export const useAppStore = create<AppState>()(
         const data = persisted as Partial<AppState> | undefined;
         if (!data) return current;
         const merged = { ...current, ...data };
+        if (!merged.workspaceSchool) {
+          merged.workspaceSchool = {
+            name: current.school.name,
+            district: current.school.district,
+          };
+        }
+        if (!merged.affiliation) {
+          merged.affiliation = { schoolName: '', district: '' };
+        }
+        if (!merged.session) {
+          merged.school = { ...merged.school, ...merged.workspaceSchool };
+        }
         const sources = merged.sources ?? [];
         if (!sources.some((source) => source.id === REAL_FIELDTRIP_SOURCE.id)) {
           merged.sources = [...sources, REAL_FIELDTRIP_SOURCE];

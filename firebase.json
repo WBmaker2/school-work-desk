@@ -24,6 +24,10 @@
         "function": "adminApi"
       },
       {
+        "source": "/api/workspace",
+        "function": "adminApi"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

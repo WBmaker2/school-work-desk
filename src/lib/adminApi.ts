@@ -1,6 +1,6 @@
 import { auth } from './firebaseAuth';
 import { STATIC_DEMO } from './deployment';
-import type { ManagedUser, Role } from '../types';
+import type { ManagedUser, Role, SchoolAffiliation } from '../types';
 
 const REMOTE_ADMIN_API = 'https://school-work-desk-app.web.app';
 
@@ -69,11 +69,46 @@ export async function fetchManagedUsers(): Promise<{ users: ManagedUser[]; maste
   return request<{ users: ManagedUser[]; masterEmails: string[] }>('/api/admin/users', { method: 'GET' });
 }
 
+export interface WorkspaceSchool {
+  name: string;
+  district: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  source?: 'firestore' | 'default';
+}
+
+export interface WorkspaceContext {
+  school: WorkspaceSchool;
+  mine: SchoolAffiliation;
+}
+
+export async function fetchWorkspace(): Promise<WorkspaceContext> {
+  return request<WorkspaceContext>('/api/workspace');
+}
+
+export async function updateMyAffiliation(input: SchoolAffiliation): Promise<WorkspaceContext> {
+  return request<WorkspaceContext>('/api/workspace', {
+    method: 'POST',
+    body: JSON.stringify({ scope: 'user', ...input }),
+  });
+}
+
+export async function updateWorkspaceSchool(
+  input: Pick<WorkspaceSchool, 'name' | 'district'>,
+): Promise<WorkspaceContext> {
+  return request<WorkspaceContext>('/api/workspace', {
+    method: 'POST',
+    body: JSON.stringify({ scope: 'workspace', ...input }),
+  });
+}
+
 export interface ManagedUserInput {
   email: string;
   displayName: string;
   role: Role;
   department: string;
+  schoolName?: string;
+  district?: string;
   active: boolean;
   password?: string;
 }
@@ -93,6 +128,17 @@ export async function updateManagedUser(
   const result = await request<{ users: ManagedUser[] }>('/api/admin/users', {
     method: 'POST',
     body: JSON.stringify({ action: 'update', email, patch }),
+  });
+  return result.users;
+}
+
+export async function updateMasterProfile(
+  email: string,
+  patch: { displayName: string; department: string },
+): Promise<ManagedUser[]> {
+  const result = await request<{ users: ManagedUser[] }>('/api/admin/users', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'updateMaster', email, patch }),
   });
   return result.users;
 }

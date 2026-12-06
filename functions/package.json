@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "dotenv": "^18.0.10",
+    "firebase-admin": "^14.5.1",
     "firebase-functions": "^7.4.0",
     "kordoc": "4.24.16",
     "zod": "^3.25.56"

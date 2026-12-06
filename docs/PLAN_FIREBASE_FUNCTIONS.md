@@ -6,7 +6,7 @@
 | 작성일 | 2026-12-06 |
 | 기준 문서 | `docs/PLAN_AI_BRIDGE.md`, `docs/IMPLEMENTATION_PLAN.md` |
 | 이번 단계 | 실제 OpenCode 키 품질 평가 + AI·HWPX Functions 이전 |
-| 상태 | 품질 평가·Functions 코드·에뮬레이터 완료, Firebase Blaze 연결 대기 |
+| 상태 | 품질 평가·Functions 코드·에뮬레이터·Firebase 전체 배포 완료 |
 
 ## 1. 실제 OpenCode 연결
 
@@ -96,20 +96,33 @@ Functions 실행 옵션:
 - `hwpx` preview: SVG 조판 미리보기 반환
 - Functions 환경의 `.env.<project>` 로드 확인
 
-## 5. 실배포 차단 사항
+## 5. Firebase 실배포
 
-새 Firebase 프로젝트 `school-work-desk-wbmaker2`는 생성했지만 Spark(무료) 플랜이다.
-Cloud Functions 2세대는 Blaze(종량제) 플랜과 결제 계정 연결이 필요하다.
+새 프로젝트 `school-work-desk-wbmaker2`는 Spark 플랜이라 Functions를 배포할 수 없었다.
+사용자 승인에 따라 Functions가 이미 활성화된 Blaze 프로젝트 `experiment-design-studio`를
+사용하되, 기존 사이트·함수를 건드리지 않도록 새 Hosting 사이트를 분리했다.
 
-현재 로그인한 Firebase 계정으로는 새 프로젝트의 Secret Manager/Artifact Registry API를
-활성화할 권한이 없어 결제 연결을 진행하지 못했다. 결제 연결은 비용이 발생할 수 있는
-작업이므로 임의로 진행하지 않는다.
+- Hosting 사이트: `school-work-desk-app` → <https://school-work-desk-app.web.app>
+- Functions: `ai`, `hwpx` (us-central1, Node.js 22)
+- 기존 `studioApi` 함수와 기본 Hosting 사이트는 그대로 유지
+- Functions 이미지 정리 정책: 7일
+- Hosting rewrite: `/api/ai` → `ai`, `/api/hwpx` → `hwpx`, 그 외 → `index.html`
+- 원격 AI 비밀값은 Functions 비밀값으로 연결
 
-배포 준비는 완료되어 있으며, 다음 중 하나가 준비되면 바로 배포할 수 있다.
+배포 중 `ai` 함수의 첫 Cloud Build가 일시적으로 실패했지만, 재시도에서 성공했다.
+Hosting은 Functions 배포와 별도로 다시 릴리스해 사이트를 완성했다.
 
-1. `school-work-desk-wbmaker2`를 Blaze로 업그레이드하고 배포 권한 부여
-2. Functions가 이미 활성화된 기존 Blaze 프로젝트 ID 지정
-3. 새 전용 Firebase 프로젝트와 결제 계정을 콘솔에서 연결
+### 배포 후 검증
+
+- `GET /api/ai`: `configured:true`, `mode:remote`
+- 배포 URL에서 `deepseek-v4.1-flash` 규정 답변·문서 초안 확인
+- 배포 URL에서 HWPX SVG 조판 미리보기·실제 `.hwpx` 다운로드·구조 검증 통과 확인
+- `scripts/eval-real-ai.mjs`를 배포 URL로 실행: **4/4 통과**
+  - docGenerate 21.9초, 3,319 output tokens
+  - policyAsk 5.3초
+  - noticeExtract 16.5초
+  - briefingGenerate 9.9초
+- 브라우저: 대시보드 `AI 초안 · DeepSeek`, 정적 데모 안내 바 없음, HWPX 다이얼로그 활성 상태
 
 ## 6. 수용 기준
 
@@ -117,6 +130,6 @@ Cloud Functions 2세대는 Blaze(종량제) 플랜과 결제 계정 연결이 �
 2. 실제 모델명·토큰 사용량·인용이 감사 로그와 화면에 표시된다. (완료)
 3. 개발 서버와 Functions가 같은 코드를 사용한다. (완료)
 4. Functions 에뮬레이터에서 AI·HWPX가 동작한다. (완료)
-5. `firebase deploy --only hosting,functions`로 Hosting과 Functions가 함께 배포된다. (Blaze 연결 후)
-6. 배포 URL에서 HWPX 생성·미리보기와 원격 AI가 동작한다. (Blaze 연결 후)
+5. `firebase deploy --only functions:ai,functions:hwpx,hosting:school-work-desk`로 배포된다. (완료)
+6. 배포 URL에서 HWPX 생성·미리보기와 원격 AI가 동작한다. (완료)
 7. `npm test`, `npm run typecheck`, `npm run build`가 통과한다. (완료)

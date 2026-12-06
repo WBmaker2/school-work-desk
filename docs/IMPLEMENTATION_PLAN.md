@@ -6,7 +6,7 @@
 | 작성일 | 2026-12-06 |
 | 기준 문서 | `docs/DESIGN.md` v0.1 |
 | 구현 범위 | 파일럿 MVP (세 개의 방 전체) + 로컬 실행 모드 |
-| 현재 단계 | Phase 0~9 구현 완료, 실제 AI 품질 검증·Firebase Blaze 연결 대기 |
+| 현재 단계 | Phase 0~9 구현 완료, 실제 AI 품질 검증·Firebase 전체 배포 완료 |
 
 ## 1. 구현 전략
 
@@ -202,9 +202,11 @@
 - [x] `functions/src` 공유 구현 + `server/*` re-export
 - [x] `ai`·`hwpx` Functions와 Hosting rewrite 구성
 - [x] Functions 에뮬레이터에서 원격 AI·HWPX 미리보기 확인
-- [ ] Firebase Blaze 결제 연결 후 Hosting + Functions 실배포
+- [x] 기존 Blaze 프로젝트에 새 Hosting 사이트·`ai`·`hwpx` Functions 배포
+- [x] 배포 URL에서 원격 AI 4/4 품질 점검·HWPX 미리보기·다운로드 확인
 
-> 상세 계획·품질 결과·배포 차단 사항은 `docs/PLAN_FIREBASE_FUNCTIONS.md`에 있다.
+> 전체 배포: <https://school-work-desk-app.web.app>
+> 상세 계획·품질 결과·배포 구성은 `docs/PLAN_FIREBASE_FUNCTIONS.md`에 있다.
 
 ## 3. 화면 목록
 
@@ -257,6 +259,7 @@
 9. `npm test`, `npm run build`가 통과한다.
 10. GitHub Pages 정적 데모에서 로컬 AI·세 방·품질 콘솔·본문 기록이 동작하고, HWPX는 로컬 실행 안내를 보여준다.
 11. 실제 OpenCode 키로 4개 AI 작업이 통과하고, Functions 에뮬레이터에서 AI·HWPX가 동작한다.
+12. Firebase Hosting + Functions 배포 URL에서 원격 AI와 HWPX 생성·미리보기·다운로드가 동작한다.
 
 ## 6. 실행
 

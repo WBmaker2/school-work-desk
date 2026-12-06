@@ -11,3 +11,5 @@ coverage/
 .env.*
 !.env.example
 functions/.env*
+functions/.secret.local
+.firebase/

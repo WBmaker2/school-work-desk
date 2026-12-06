@@ -1,6 +1,9 @@
 import { onRequest } from 'firebase-functions/v2/https';
+import { defineSecret } from 'firebase-functions/params';
 import { handleAiRequest } from './src/ai.mjs';
 import { handleHwpxRequest } from './src/hwpx.mjs';
+
+const opencodeApiKey = defineSecret('OPENCODE_API_KEY');
 
 const runtime = {
   region: 'us-central1',
@@ -33,6 +36,7 @@ export const ai = onRequest(
   {
     ...runtime,
     memory: '1GiB',
+    secrets: [opencodeApiKey],
   },
   async (req, res) => {
     try {

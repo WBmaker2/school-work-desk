@@ -40,5 +40,8 @@
 - 실제 OpenCode Go 키로 원격 AI를 연결해 문서 초안·규정 답변·공지 추출·주간 브리핑 품질을 평가했습니다. 실제 모델은 deepseek-v4.1-flash이고, 3회 연속 12/12 점검을 통과했습니다.
 - 문서 초안이 중간에 끊기는 문제를 출력 한도와 스키마 오류 처리로 고쳤고, 주간 브리핑이 다음 주 준비까지 빠짐없이 언급하도록 프롬프트를 보강했습니다. 규정 질문을 바로 열 때 로컬로 답하던 문제도 수정했습니다.
 - AI와 HWPX 서버 코드를 Firebase Functions에서도 쓸 수 있게 정리하고, Functions 에뮬레이터에서 원격 AI 답변과 HWPX 미리보기를 확인했습니다.
-- Firebase Hosting과 Functions를 함께 배포할 수 있는 설정을 준비했습니다. 새 프로젝트가 Spark 플랜이라 Functions 실배포는 Blaze 결제 연결 후 진행할 수 있습니다.
-- 다음 단계는 Firebase 프로젝트를 Blaze로 연결한 뒤 배포 URL에서 원격 AI·HWPX를 최종 확인하는 것입니다.
+- Firebase Hosting과 Functions를 함께 배포했습니다: https://school-work-desk-app.web.app
+- 배포 사이트에서 실제 deepseek-v4.1-flash 원격 AI가 동작하고, 문서 초안·규정 답변·공지 추출·주간 브리핑 4개 품질 점검을 모두 통과했습니다.
+- HWPX 생성·구조 검증·SVG 미리보기·다운로드도 배포 사이트에서 실제로 동작합니다.
+- 기존 Blaze 프로젝트에 새 Hosting 사이트로 배포해 다른 앱의 사이트·함수는 건드리지 않았습니다.
+- 다음 단계는 파일럿 학교의 실제 HWPX 양식과 규정 문서로 최종 검증하는 것입니다.

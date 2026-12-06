@@ -1,5 +1,15 @@
 {
   "projects": {
-    "default": "school-work-desk-wbmaker2"
-  }
+    "default": "experiment-design-studio"
+  },
+  "targets": {
+    "experiment-design-studio": {
+      "hosting": {
+        "school-work-desk": [
+          "school-work-desk-app"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

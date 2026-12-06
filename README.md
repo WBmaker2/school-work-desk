@@ -61,12 +61,16 @@ Firebase Functions·Hosting 배포 코드는 `functions/`, `firebase.json`에 �
 
 ```bash
 npm run functions:emulator  # Functions 에뮬레이터
-npm run deploy:firebase    # Hosting + Functions (Blaze 플랜 필요)
+npm run deploy:firebase    # Hosting 사이트 + ai/hwpx Functions
 ```
 
-- 새 Firebase 프로젝트 `school-work-desk-wbmaker2`를 만들었지만 현재 Spark 플랜이라
-  Functions 실배포는 Blaze 결제 연결 후 진행할 수 있습니다.
-- 상세 결과와 배포 준비 상태는 `docs/PLAN_FIREBASE_FUNCTIONS.md`에 있습니다.
+- **전체 기능 배포**: <https://school-work-desk-app.web.app>
+  - Firebase Hosting + Functions(us-central1)
+  - Hosting 사이트만 분리해 기존 Blaze 프로젝트의 다른 앱과 충돌하지 않게 배포했습니다.
+  - `/api/ai`: 실제 `deepseek-v4.1-flash` 원격 AI
+  - `/api/hwpx`: kordoc HWPX 생성·검증·미리보기·다운로드
+- 실제 배포 환경에서 4개 AI 작업 품질 점검 4/4 통과, HWPX 미리보기·다운로드 확인.
+- 상세 결과와 배포 구성은 `docs/PLAN_FIREBASE_FUNCTIONS.md`에 있습니다.
 
 ### 테스트
 

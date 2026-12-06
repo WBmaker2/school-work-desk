@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useAppStore } from '../store/useAppStore';
+import { resetStoreWithSeed } from '../test/session';
 import type { ManagedUser } from '../types';
 
 function profile(overrides: Partial<ManagedUser> = {}): ManagedUser {
@@ -20,7 +21,7 @@ function profile(overrides: Partial<ManagedUser> = {}): ManagedUser {
 
 describe('google auth session', () => {
   beforeEach(() => {
-    useAppStore.getState().resetDemo();
+    resetStoreWithSeed();
   });
 
   it('creates a member and a non-demo session from a Google profile', () => {
@@ -89,6 +90,19 @@ describe('google auth session', () => {
     useAppStore.getState().setMyAffiliation({ schoolName: '', district: '' });
     expect(useAppStore.getState().school.name).toBe('기본학교');
     expect(useAppStore.getState().school.district).toBe('기본교육청');
+  });
+
+  it('resets to an empty workspace with only generic templates', () => {
+    useAppStore.getState().resetWorkspace();
+    const state = useAppStore.getState();
+    expect(state.members).toHaveLength(0);
+    expect(state.drafts).toHaveLength(0);
+    expect(state.sources).toHaveLength(0);
+    expect(state.chunks).toHaveLength(0);
+    expect(state.notices).toHaveLength(0);
+    expect(state.tasks).toHaveLength(0);
+    expect(state.templates.length).toBeGreaterThan(0);
+    expect(state.school.name).toBe('우리 학교');
   });
 
   it('clears the session and returns to the workspace school on sign-out', () => {

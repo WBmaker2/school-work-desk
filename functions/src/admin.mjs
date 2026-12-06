@@ -12,7 +12,7 @@ const USERS = 'schoolWorkDeskUsers';
 const ADMIN_AUDIT = 'schoolWorkDeskAdminAudit';
 const WORKSPACE = 'schoolWorkDeskSettings';
 const WORKSPACE_DOC = 'school';
-const DEFAULT_WORKSPACE = { name: '한샘초등학교', district: '서울특별시동부교육지원청' };
+const DEFAULT_WORKSPACE = { name: '우리 학교', district: '교육지원청' };
 const MASTER_EMAILS = new Set(
   (process.env.MASTER_ADMIN_EMAILS ?? process.env.MASTER_ADMIN_EMAIL ?? 'ketarou85@gmail.com,ketarou85@dc.es.kr')
     .split(',')
@@ -22,7 +22,6 @@ const MASTER_EMAILS = new Set(
 
 const EmailSchema = z.string().trim().toLowerCase().email().max(200);
 const RoleSchema = z.enum(['teacher', 'staff', 'admin']);
-const PasswordSchema = z.string().min(8, '비밀번호는 8자 이상이어야 합니다.').max(100);
 const CreateUserSchema = z.object({
   email: EmailSchema,
   displayName: z.string().trim().min(1).max(80),
@@ -31,7 +30,6 @@ const CreateUserSchema = z.object({
   schoolName: z.string().trim().max(100).default(''),
   district: z.string().trim().max(120).default(''),
   active: z.boolean().default(true),
-  password: PasswordSchema.optional(),
 });
 const UpdateUserSchema = z.object({
   displayName: z.string().trim().min(1).max(80).optional(),
@@ -40,7 +38,6 @@ const UpdateUserSchema = z.object({
   schoolName: z.string().trim().max(100).optional(),
   district: z.string().trim().max(120).optional(),
   active: z.boolean().optional(),
-  password: PasswordSchema.optional(),
 });
 const MasterProfileSchema = z.object({
   displayName: z.string().trim().min(1).max(80),
@@ -253,24 +250,13 @@ async function findAuthUser(email) {
   }
 }
 
-async function upsertAuthUser(email, input) {
+async function updateAuthProfile(email, { displayName, active }) {
   const existing = await findAuthUser(email);
-  if (existing) {
-    const patch = {
-      displayName: input.displayName,
-      disabled: input.active === false,
-      emailVerified: true,
-      ...(input.password ? { password: input.password } : {}),
-    };
-    return auth.updateUser(existing.uid, patch);
-  }
-  if (!input.password) return null;
-  return auth.createUser({
-    email,
-    password: input.password,
-    displayName: input.displayName,
+  if (!existing) return null;
+  return auth.updateUser(existing.uid, {
+    displayName,
+    disabled: active === false,
     emailVerified: true,
-    disabled: input.active === false,
   });
 }
 
@@ -372,7 +358,6 @@ async function handleUsers(req, res, actorEmail) {
     if (isMasterEmail(input.email)) throw new AdminError('MASTER_PROTECTED', '마스터 관리자는 수정할 수 없습니다.', 403);
     const ref = db.collection(USERS).doc(input.email);
     if ((await ref.get()).exists) throw new AdminError('USER_EXISTS', '이미 등록된 이메일입니다.', 409);
-    const authUser = await upsertAuthUser(input.email, input);
     const now = new Date().toISOString();
     const data = {
       email: input.email,
@@ -383,7 +368,6 @@ async function handleUsers(req, res, actorEmail) {
       district: input.district,
       active: input.active,
       isMaster: false,
-      ...(authUser ? { uid: authUser.uid } : {}),
       createdAt: now,
       updatedAt: now,
       createdBy: actorEmail,
@@ -425,11 +409,10 @@ async function handleUsers(req, res, actorEmail) {
   if (action === 'update') {
     const parsed = UpdateUserSchema.safeParse(body.patch);
     if (!parsed.success) throw new AdminError('VALIDATION', '수정할 사용자 정보를 확인해 주세요.', 400);
-    const { password, ...profilePatch } = parsed.data;
-    const authUser = await upsertAuthUser(targetEmail, {
+    const profilePatch = parsed.data;
+    const authUser = await updateAuthProfile(targetEmail, {
       displayName: parsed.data.displayName ?? doc.data()?.displayName ?? targetEmail,
       active: parsed.data.active ?? doc.data()?.active !== false,
-      password,
     });
     const patch = {
       ...profilePatch,
@@ -437,7 +420,7 @@ async function handleUsers(req, res, actorEmail) {
       updatedAt: new Date().toISOString(),
     };
     await ref.set(patch, { merge: true });
-    if (patch.active === false || patch.role || password) {
+    if (patch.active === false || patch.role) {
       await revokeIfPossible(targetEmail, { ...doc.data(), ...(authUser ? { uid: authUser.uid } : {}) });
     }
     await audit(actorEmail, 'update', targetEmail, Object.entries(parsed.data).map(([key, value]) => `${key}=${value}`).join(' · '));
@@ -505,14 +488,12 @@ export async function handleAdminRequest(req, res) {
       return;
     }
     if (error && typeof error === 'object' && 'code' in error && String(error.code).startsWith('auth/')) {
-      const code = String(error.code);
-      const message =
-        code === 'auth/email-already-exists'
-          ? '이미 Firebase 로그인 계정이 있는 이메일입니다.'
-          : code === 'auth/invalid-password'
-            ? '비밀번호는 8자 이상이어야 합니다.'
-            : 'Firebase 로그인 계정을 처리하지 못했습니다.';
-      sendJson(res, 400, { error: { code: 'AUTH_USER_FAILED', message } });
+      sendJson(res, 400, {
+        error: {
+          code: 'AUTH_USER_FAILED',
+          message: 'Firebase 로그인 계정을 처리하지 못했습니다.',
+        },
+      });
       return;
     }
     console.error('[admin] unhandled', error instanceof Error ? error.message : error);

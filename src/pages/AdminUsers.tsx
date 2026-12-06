@@ -49,7 +49,6 @@ const DEFAULT_FORM: ManagedUserInput = {
   schoolName: '',
   district: '',
   active: true,
-  password: '',
 };
 
 function roleDefaultDepartment(role: Role): string {
@@ -77,7 +76,6 @@ export default function AdminUsers() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ManagedUser | null>(null);
   const [form, setForm] = useState<ManagedUserInput>(DEFAULT_FORM);
-  const [password, setPassword] = useState('');
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ManagedUser | null>(null);
@@ -148,7 +146,6 @@ export default function AdminUsers() {
   const openCreate = () => {
     setEditing(null);
     setForm(DEFAULT_FORM);
-    setPassword('');
     setFormError('');
     setFormOpen(true);
   };
@@ -164,7 +161,6 @@ export default function AdminUsers() {
       district: user.district ?? '',
       active: user.active,
     });
-    setPassword('');
     setFormError('');
     setFormOpen(true);
   };
@@ -186,10 +182,6 @@ export default function AdminUsers() {
       setFormError('이메일과 이름을 입력해 주세요.');
       return;
     }
-    if (password && password.length < 8) {
-      setFormError('비밀번호를 입력할 경우 8자 이상이어야 합니다.');
-      return;
-    }
     setSaving(true);
     try {
       const nextUsers = editing?.isMaster
@@ -205,12 +197,10 @@ export default function AdminUsers() {
               schoolName: form.schoolName ?? '',
               district: form.district ?? '',
               active: form.active,
-              ...(password ? { password } : {}),
             })
           : await createManagedUser({
               ...form,
               email: form.email.trim().toLowerCase(),
-              password: password || undefined,
             });
       setUsers(nextUsers);
       if (editing?.isMaster && session?.email?.toLowerCase() === editing.email.toLowerCase()) {
@@ -482,7 +472,7 @@ export default function AdminUsers() {
                   id="admin-user-school"
                   value={form.schoolName ?? ''}
                   onChange={(event) => setForm((current) => ({ ...current, schoolName: event.target.value }))}
-                  placeholder="예: 한샘초등학교"
+                  placeholder="예: ○○초등학교"
                 />
               </Field>
               <Field label="소속 교육지원청" htmlFor="admin-user-district">
@@ -490,31 +480,10 @@ export default function AdminUsers() {
                   id="admin-user-district"
                   value={form.district ?? ''}
                   onChange={(event) => setForm((current) => ({ ...current, district: event.target.value }))}
-                  placeholder="예: 서울특별시동부교육지원청"
+                  placeholder="예: ○○교육지원청"
                 />
               </Field>
             </>
-          )}
-          {!editing?.isMaster && (
-            <Field
-              label={editing ? '새 비밀번호 (선택)' : '기존 이메일 로그인용 비밀번호 (선택)'}
-              htmlFor="admin-user-password"
-              hint={
-                editing
-                  ? 'Google 로그인만 쓰면 비워 두세요. 기존 이메일 로그인 비밀번호를 바꿀 때만 입력합니다.'
-                  : 'Google 로그인만 쓰면 비워 두세요. 기존 이메일 로그인도 허용할 때만 8자 이상 입력합니다.'
-              }
-              className="admin-password-field"
-            >
-              <Input
-                id="admin-user-password"
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="new-password"
-                placeholder={editing ? '변경하지 않으려면 비워 두세요' : '비워 두면 Google 로그인만 사용'}
-              />
-            </Field>
           )}
         </div>
         {!editing?.isMaster && (

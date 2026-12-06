@@ -6,7 +6,7 @@ import type { SourceChunk, SourceDocument } from '../types';
 
 export const REAL_FIELDTRIP_SOURCE: SourceDocument = {
   "id": "reg-seoul-fieldtrip-2026",
-  "schoolId": "school-hansam",
+  "schoolId": "school-default",
   "type": "guideline",
   "title": "2026 서울 현장체험학습 운영 길라잡이",
   "publisher": "서울특별시교육청 체육건강문화예술과",

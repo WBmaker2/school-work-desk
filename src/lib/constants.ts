@@ -1,7 +1,7 @@
 import type { DocType, Role, Sensitivity, SourceType, TaskPriority, TaskStatus } from '../types';
 
 export const APP_NAME = '학교 업무 데스크';
-export const DEMO_SCHOOL_ID = 'school-hansam';
+export const DEFAULT_SCHOOL_ID = 'school-default';
 export const ONE_DAY = 24 * 60 * 60 * 1000;
 
 export const DOC_TYPE_META: Record<

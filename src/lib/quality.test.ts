@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildSeedData } from '../data/seed';
 import { computePilotMetrics, runLocalQualityChecks } from './quality';
 import { useAppStore } from '../store/useAppStore';
-import { signInAsTestUser } from '../test/session';
+import { resetStoreWithSeed, signInAsTestUser } from '../test/session';
 
 const seed = buildSeedData();
 
@@ -57,8 +57,7 @@ describe('pilot quality metrics', () => {
 
 describe('quality feedback store', () => {
   it('updates one feedback per user and target without storing the comment in the audit log', () => {
-    const store = useAppStore.getState();
-    store.resetDemo();
+    resetStoreWithSeed();
     signInAsTestUser();
 
     const before = useAppStore.getState().qualityFeedback.length;

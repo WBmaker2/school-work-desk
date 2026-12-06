@@ -110,7 +110,6 @@ export interface ManagedUserInput {
   schoolName?: string;
   district?: string;
   active: boolean;
-  password?: string;
 }
 
 export async function createManagedUser(input: ManagedUserInput): Promise<ManagedUser[]> {

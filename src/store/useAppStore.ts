@@ -30,12 +30,11 @@ import type {
   Task,
   Toast,
 } from '../types';
-import { buildSeedData, type SeedData } from '../data/seed';
-import { DEMO_SCHOOL_ID } from '../lib/constants';
+import { buildInitialData, type SeedData } from '../data/seed';
+import { DEFAULT_SCHOOL_ID } from '../lib/constants';
 import { nowISO, todayISO } from '../lib/dates';
 import { uid } from '../lib/utils';
 import { addSnapshotToList, defaultSnapshotLabel, snapshotCharCount } from '../lib/versionHistory';
-import { REAL_FIELDTRIP_CHUNKS, REAL_FIELDTRIP_SOURCE } from '../data/realFieldTripGuide';
 
 interface CreateDraftInput {
   template: DocumentTemplate;
@@ -146,7 +145,7 @@ interface AppState extends SeedData {
     model?: string;
   }) => void;
   markBriefingGenerated: (meta?: { tokensIn?: number; tokensOut?: number; costUsd?: number; model?: string; detail?: string }) => void;
-  resetDemo: () => void;
+  resetWorkspace: () => void;
   showToast: (toast: Omit<Toast, 'id'>) => void;
   dismissToast: (id: string) => void;
 }
@@ -162,7 +161,7 @@ function makeToast(tone: Toast['tone'], title: string, message?: string): Toast 
   return { id: uid('toast'), tone, title, message };
 }
 
-const seed = buildSeedData();
+const initial = buildInitialData();
 
 function makeSnapshot(input: {
   authorUid: string;
@@ -186,12 +185,12 @@ function makeSnapshot(input: {
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
-      ...seed,
+      ...initial,
       session: null,
       toasts: [],
       lastBriefingAt: null,
       affiliation: { schoolName: '', district: '' },
-      workspaceSchool: { name: seed.school.name, district: seed.school.district },
+      workspaceSchool: { name: initial.school.name, district: initial.school.district },
 
       setAuthSession: (profile) => {
         const state = get();
@@ -201,7 +200,7 @@ export const useAppStore = create<AppState>()(
         );
         const member: Member = {
           uid: existing?.uid ?? memberUid,
-          schoolId: DEMO_SCHOOL_ID,
+          schoolId: DEFAULT_SCHOOL_ID,
           role: profile.role,
           displayName: profile.displayName,
           department: profile.department || (profile.role === 'admin' ? '관리자' : profile.role === 'staff' ? '교무행정실' : '교사'),
@@ -243,7 +242,7 @@ export const useAppStore = create<AppState>()(
         const resolvedSensitivity = sensitivity ?? template.sensitivity;
         const draft: DocumentDraft = {
           id,
-          schoolId: DEMO_SCHOOL_ID,
+          schoolId: DEFAULT_SCHOOL_ID,
           authorUid: actor.uid,
           templateId: template.id,
           title: generated.title,
@@ -528,7 +527,7 @@ export const useAppStore = create<AppState>()(
         const record: PolicyQuery = {
           ...query,
           id,
-          schoolId: DEMO_SCHOOL_ID,
+          schoolId: DEFAULT_SCHOOL_ID,
           uid: actor.uid,
           createdAt: nowISO(),
         };
@@ -556,7 +555,7 @@ export const useAppStore = create<AppState>()(
         const id = uid('notice');
         const notice: Notice = {
           id,
-          schoolId: DEMO_SCHOOL_ID,
+          schoolId: DEFAULT_SCHOOL_ID,
           title: title.trim() || '제목 없는 공지',
           publisher: publisher.trim() || '출처 미상',
           receivedAt,
@@ -583,7 +582,7 @@ export const useAppStore = create<AppState>()(
         const newTasks: Task[] = tasks.map((task) => ({
           ...task,
           id: uid('task'),
-          schoolId: DEMO_SCHOOL_ID,
+          schoolId: DEFAULT_SCHOOL_ID,
           sourceNoticeId: noticeId,
           status: task.status ?? 'todo',
           createdAt: nowISO(),
@@ -618,7 +617,7 @@ export const useAppStore = create<AppState>()(
         const task: Task = {
           ...input,
           id,
-          schoolId: DEMO_SCHOOL_ID,
+          schoolId: DEFAULT_SCHOOL_ID,
           status: input.status ?? 'todo',
           createdAt: nowISO(),
           updatedAt: nowISO(),
@@ -674,7 +673,7 @@ export const useAppStore = create<AppState>()(
         const source: SourceDocument = {
           ...document,
           id: sourceId,
-          schoolId: DEMO_SCHOOL_ID,
+          schoolId: DEFAULT_SCHOOL_ID,
           chunkCount: nextChunks.length,
           updatedAt: nowISO(),
         };
@@ -913,7 +912,7 @@ export const useAppStore = create<AppState>()(
         const actor = actorOf(state);
         const usage: AiUsageRecord = {
           id: uid('usage'),
-          schoolId: DEMO_SCHOOL_ID,
+          schoolId: DEFAULT_SCHOOL_ID,
           uid: actor.uid,
           date: todayISO(),
           operation: input.operation,
@@ -940,7 +939,7 @@ export const useAppStore = create<AppState>()(
         const actor = actorOf(state);
         const log: AuditLog = {
           id: uid('log'),
-          schoolId: DEMO_SCHOOL_ID,
+          schoolId: DEFAULT_SCHOOL_ID,
           actorUid: actor.uid,
           actorName: actor.name,
           createdAt: nowISO(),
@@ -966,8 +965,8 @@ export const useAppStore = create<AppState>()(
         });
       },
 
-      resetDemo: () => {
-        const fresh = buildSeedData();
+      resetWorkspace: () => {
+        const fresh = buildInitialData();
         set({
           ...fresh,
           session: null,
@@ -988,11 +987,12 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'school-work-desk.v1',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => localStorage),
       migrate: (persisted, version) => {
+        if (version < 3) return buildInitialData() as Partial<AppState>;
         const data = persisted as Partial<AppState> | undefined;
-        if (!data || version >= 2 || !Array.isArray(data.drafts)) return persisted;
+        if (!data || !Array.isArray(data.drafts)) return persisted;
         return {
           ...data,
           drafts: data.drafts.map((draft) => ({
@@ -1041,7 +1041,7 @@ export const useAppStore = create<AppState>()(
           recordAiCall,
           addAudit,
           markBriefingGenerated,
-          resetDemo,
+          resetWorkspace,
           showToast,
           dismissToast,
           ...persisted
@@ -1067,14 +1067,6 @@ export const useAppStore = create<AppState>()(
         }
         if (!merged.session) {
           merged.school = { ...merged.school, ...merged.workspaceSchool };
-        }
-        const sources = merged.sources ?? [];
-        if (!sources.some((source) => source.id === REAL_FIELDTRIP_SOURCE.id)) {
-          merged.sources = [...sources, REAL_FIELDTRIP_SOURCE];
-        }
-        const chunks = merged.chunks ?? [];
-        if (!chunks.some((chunk) => chunk.sourceId === REAL_FIELDTRIP_SOURCE.id)) {
-          merged.chunks = [...chunks, ...REAL_FIELDTRIP_CHUNKS];
         }
         return merged;
       },

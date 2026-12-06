@@ -1,5 +1,18 @@
+import { buildSeedData } from '../data/seed';
 import { useAppStore } from '../store/useAppStore';
 import type { ManagedUser } from '../types';
+
+export function resetStoreWithSeed(): void {
+  const seed = buildSeedData();
+  useAppStore.setState({
+    ...seed,
+    session: null,
+    toasts: [],
+    lastBriefingAt: null,
+    affiliation: { schoolName: '', district: '' },
+    workspaceSchool: { name: seed.school.name, district: seed.school.district },
+  });
+}
 
 export function signInAsTestUser(overrides: Partial<ManagedUser> = {}): void {
   useAppStore.getState().setAuthSession({

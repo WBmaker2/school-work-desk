@@ -14,7 +14,7 @@ import type {
   SourceDocument,
   Task,
 } from '../types';
-import { DEMO_SCHOOL_ID } from '../lib/constants';
+import { DEFAULT_SCHOOL_ID } from '../lib/constants';
 import { REAL_FIELDTRIP_CHUNKS, REAL_FIELDTRIP_SOURCE } from './realFieldTripGuide';
 import {
   addDaysISO,
@@ -41,6 +41,77 @@ export interface SeedData {
   settings: AppSettings;
 }
 
+export function buildDocumentTemplates(createdAt: string = nowISO()): DocumentTemplate[] {
+  return [
+    {
+      id: 'tpl-plan-fieldtrip',
+      schoolId: DEFAULT_SCHOOL_ID,
+      type: 'plan',
+      title: '현장체험학습 계획서',
+      description: '체험 목적, 일정, 안전 계획, 예산, 학부모 동의까지 한 번에 정리합니다.',
+      requiredSections: ['목적', '추진 근거', '운영 개요', '세부 일정', '안전 계획', '소요 예산', '붙임'],
+      hwpxPreset: '계획서',
+      sensitivity: 'yellow',
+      updatedAt: createdAt,
+    },
+    {
+      id: 'tpl-plan-event',
+      schoolId: DEFAULT_SCHOOL_ID,
+      type: 'plan',
+      title: '학교 행사 운영 계획서',
+      description: '운동회, 축제, 학예회 같은 교내 행사의 운영 계획에 맞춘 서식입니다.',
+      requiredSections: ['목적', '추진 방향', '운영 개요', '세부 일정', '안전 관리', '소요 예산', '붙임'],
+      hwpxPreset: '계획서',
+      sensitivity: 'green',
+      updatedAt: createdAt,
+    },
+    {
+      id: 'tpl-report-result',
+      schoolId: DEFAULT_SCHOOL_ID,
+      type: 'report',
+      title: '사업 결과 보고서',
+      description: '행사·점검·연수 결과를 개요, 추진 내용, 결과, 개선점 순서로 정리합니다.',
+      requiredSections: ['개요', '추진 내용', '결과', '개선점', '붙임'],
+      hwpxPreset: '보고서',
+      sensitivity: 'green',
+      updatedAt: createdAt,
+    },
+    {
+      id: 'tpl-draft-official',
+      schoolId: DEFAULT_SCHOOL_ID,
+      type: 'draft',
+      title: '시행 기안문',
+      description: '수신·경유, 본문, 붙임, 시행일을 갖춘 학교 내부 시행 공문입니다.',
+      requiredSections: ['수신', '본문', '붙임', '시행일'],
+      hwpxPreset: '기안문',
+      sensitivity: 'green',
+      updatedAt: createdAt,
+    },
+    {
+      id: 'tpl-letter-family',
+      schoolId: DEFAULT_SCHOOL_ID,
+      type: 'letter',
+      title: '가정통신문',
+      description: '학부모 안내문. 정중한·간결한·친근한 세 가지 어조로 초안을 만듭니다.',
+      requiredSections: ['제목', '대상', '일시', '내용', '유의 사항', '문의'],
+      hwpxPreset: '통지',
+      sensitivity: 'yellow',
+      updatedAt: createdAt,
+    },
+    {
+      id: 'tpl-notice-personal',
+      schoolId: DEFAULT_SCHOOL_ID,
+      type: 'notice',
+      title: '개별 통지문',
+      description: '학생·학부모 한 명에게 보내는 일정 변경, 제출 요청, 안내 통지입니다.',
+      requiredSections: ['수신자', '내용', '기한', '문의'],
+      hwpxPreset: '통지',
+      sensitivity: 'yellow',
+      updatedAt: createdAt,
+    },
+  ];
+}
+
 export function buildSeedData(): SeedData {
   const today = todayISO();
   const createdAt = nowISO();
@@ -58,7 +129,7 @@ export function buildSeedData(): SeedData {
   const members: Member[] = [
     {
       uid: 'u-kim',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       role: 'teacher',
       displayName: '김하늘',
       department: '3학년 담임',
@@ -67,7 +138,7 @@ export function buildSeedData(): SeedData {
     },
     {
       uid: 'u-park',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       role: 'staff',
       displayName: '박서준',
       department: '교무행정실',
@@ -76,7 +147,7 @@ export function buildSeedData(): SeedData {
     },
     {
       uid: 'u-lee',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       role: 'admin',
       displayName: '이지은',
       department: '교감실',
@@ -85,7 +156,7 @@ export function buildSeedData(): SeedData {
     },
     {
       uid: 'u-choi',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       role: 'teacher',
       displayName: '최유진',
       department: '6학년 부장',
@@ -94,7 +165,7 @@ export function buildSeedData(): SeedData {
     },
     {
       uid: 'u-jung',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       role: 'teacher',
       displayName: '정민호',
       department: '4학년 담임',
@@ -104,85 +175,18 @@ export function buildSeedData(): SeedData {
   ];
 
   const school: School = {
-    id: DEMO_SCHOOL_ID,
+    id: DEFAULT_SCHOOL_ID,
     name: '한샘초등학교',
     district: '서울특별시동부교육지원청',
     createdAt,
   };
 
-  const templates: DocumentTemplate[] = [
-    {
-      id: 'tpl-plan-fieldtrip',
-      schoolId: DEMO_SCHOOL_ID,
-      type: 'plan',
-      title: '현장체험학습 계획서',
-      description: '체험 목적, 일정, 안전 계획, 예산, 학부모 동의까지 한 번에 정리합니다.',
-      requiredSections: ['목적', '추진 근거', '운영 개요', '세부 일정', '안전 계획', '소요 예산', '붙임'],
-      hwpxPreset: '계획서',
-      sensitivity: 'yellow',
-      updatedAt: createdAt,
-    },
-    {
-      id: 'tpl-plan-event',
-      schoolId: DEMO_SCHOOL_ID,
-      type: 'plan',
-      title: '학교 행사 운영 계획서',
-      description: '운동회, 축제, 학예회 같은 교내 행사의 운영 계획에 맞춘 서식입니다.',
-      requiredSections: ['목적', '추진 방향', '운영 개요', '세부 일정', '안전 관리', '소요 예산', '붙임'],
-      hwpxPreset: '계획서',
-      sensitivity: 'green',
-      updatedAt: createdAt,
-    },
-    {
-      id: 'tpl-report-result',
-      schoolId: DEMO_SCHOOL_ID,
-      type: 'report',
-      title: '사업 결과 보고서',
-      description: '행사·점검·연수 결과를 개요, 추진 내용, 결과, 개선점 순서로 정리합니다.',
-      requiredSections: ['개요', '추진 내용', '결과', '개선점', '붙임'],
-      hwpxPreset: '보고서',
-      sensitivity: 'green',
-      updatedAt: createdAt,
-    },
-    {
-      id: 'tpl-draft-official',
-      schoolId: DEMO_SCHOOL_ID,
-      type: 'draft',
-      title: '시행 기안문',
-      description: '수신·경유, 본문, 붙임, 시행일을 갖춘 학교 내부 시행 공문입니다.',
-      requiredSections: ['수신', '본문', '붙임', '시행일'],
-      hwpxPreset: '기안문',
-      sensitivity: 'green',
-      updatedAt: createdAt,
-    },
-    {
-      id: 'tpl-letter-family',
-      schoolId: DEMO_SCHOOL_ID,
-      type: 'letter',
-      title: '가정통신문',
-      description: '학부모 안내문. 정중한·간결한·친근한 세 가지 어조로 초안을 만듭니다.',
-      requiredSections: ['제목', '대상', '일시', '내용', '유의 사항', '문의'],
-      hwpxPreset: '통지',
-      sensitivity: 'yellow',
-      updatedAt: createdAt,
-    },
-    {
-      id: 'tpl-notice-personal',
-      schoolId: DEMO_SCHOOL_ID,
-      type: 'notice',
-      title: '개별 통지문',
-      description: '학생·학부모 한 명에게 보내는 일정 변경, 제출 요청, 안내 통지입니다.',
-      requiredSections: ['수신자', '내용', '기한', '문의'],
-      hwpxPreset: '통지',
-      sensitivity: 'yellow',
-      updatedAt: createdAt,
-    },
-  ];
+  const templates = buildDocumentTemplates(createdAt);
 
   const sources: SourceDocument[] = [
     {
       id: 'reg-2026-003',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       type: 'guideline',
       title: '2026학년도 현장체험학습 운영 지침',
       publisher: '서울특별시교육청',
@@ -197,7 +201,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'reg-2026-001',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       type: 'regulation',
       title: '한샘초등학교 문서관리 규정',
       publisher: '한샘초등학교운영위원회',
@@ -212,7 +216,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'manual-2026-002',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       type: 'manual',
       title: '학교 시설 안전 점검 매뉴얼',
       publisher: '서울특별시교육청',
@@ -227,7 +231,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'guide-2026-007',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       type: 'curriculum',
       title: '2026학년도 교육과정 편성·운영 지침',
       publisher: '서울특별시교육청',
@@ -242,7 +246,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'reg-privacy-2026',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       type: 'guideline',
       title: '학생 개인정보 보호 및 AI 활용 지침',
       publisher: '교육부',
@@ -257,7 +261,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'reg-school-safety',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       type: 'regulation',
       title: '한샘초등학교 학교안전관리 규정',
       publisher: '한샘초등학교운영위원회',
@@ -542,7 +546,7 @@ export function buildSeedData(): SeedData {
   const drafts: DocumentDraft[] = [
     {
       id: 'draft-fieldtrip',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       authorUid: 'u-kim',
       templateId: 'tpl-plan-fieldtrip',
       title: '2026학년도 겨울 현장체험학습 계획서',
@@ -673,7 +677,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'draft-family-letter',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       authorUid: 'u-kim',
       templateId: 'tpl-letter-family',
       title: '12월 학부모 안내 가정통신문',
@@ -740,7 +744,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'draft-fieldtrip-last-year',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       authorUid: 'u-kim',
       templateId: 'tpl-plan-fieldtrip',
       title: '2025학년도 현장체험학습 계획서',
@@ -853,7 +857,7 @@ export function buildSeedData(): SeedData {
   const policyQueries: PolicyQuery[] = [
     {
       id: 'q-seed-1',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       uid: 'u-kim',
       question: '현장체험학습 학부모 동의서는 언제까지 받아야 하나요?',
       answer:
@@ -876,7 +880,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'q-seed-2',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       uid: 'u-park',
       question: '학생 상담 기록을 AI에 입력해도 되나요?',
       answer:
@@ -902,7 +906,7 @@ export function buildSeedData(): SeedData {
   const notices: Notice[] = [
     {
       id: 'notice-fieldtrip',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       title: '2026학년도 겨울 현장체험학습 계획 제출 안내',
       publisher: '동부교육지원청 체험교육팀',
       receivedAt: receivedTwoDaysAgo,
@@ -924,7 +928,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'notice-safety',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       title: '12월 학교 시설 안전 점검표 제출',
       publisher: '한샘초등학교 교무실',
       receivedAt: receivedThreeDaysAgo,
@@ -944,7 +948,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'notice-survey',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       title: '2026년 급식 만족도 설문 참여 안내',
       publisher: '서울특별시교육청 학교급식과',
       receivedAt: receivedYesterday,
@@ -964,7 +968,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'notice-afterschool',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       title: '2026학년도 겨울방학 늘봄학교 운영 계획 제출 안내',
       publisher: '동부교육지원청 늘봄교육팀',
       receivedAt: receivedYesterday,
@@ -985,7 +989,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'notice-wintercamp',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       title: '겨울방학 캠프 참가 신청 및 안전계획 제출',
       publisher: '서울특별시교육청 창의교육과',
       receivedAt: receivedTwoDaysAgo,
@@ -1008,7 +1012,7 @@ export function buildSeedData(): SeedData {
   const tasks: Task[] = [
     {
       id: 't-fieldtrip',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       title: '겨울 현장체험학습 계획서 제출',
       dueDate: dueFieldTrip,
       dueTime: '17:00',
@@ -1026,7 +1030,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 't-safety',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       title: '12월 학교 시설 안전 점검표 제출',
       dueDate: dueSafety,
       dueTime: '17:00',
@@ -1043,7 +1047,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 't-survey',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       title: '급식 만족도 설문 학부모 안내 및 참여 독려',
       dueDate: dueSurvey,
       dueTime: '18:00',
@@ -1059,7 +1063,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 't-weekly-report',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       title: '주간 업무보고 제출',
       dueDate: delayedReport,
       dueTime: '18:00',
@@ -1075,7 +1079,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 't-afterschool',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       title: '겨울방학 늘봄학교 강사 배치·안전 관리 확인',
       dueDate: dueAfterSchool,
       dueTime: '17:00',
@@ -1091,7 +1095,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 't-training',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       title: '교직원 심폐소생술 안전 연수 참석',
       dueDate: dueTraining,
       dueTime: '15:00',
@@ -1105,7 +1109,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 't-done',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       title: '12월 급식 위생 점검 참관',
       dueDate: addDaysISO(today, -4),
       dueTime: '11:00',
@@ -1118,7 +1122,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 't-nextweek',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       title: '겨울방학 안전 점검 계획 수립',
       dueDate: nextWeekdayISO(today, 17),
       dueTime: '17:00',
@@ -1157,7 +1161,7 @@ export function buildSeedData(): SeedData {
   const auditLogs: AuditLog[] = [
     {
       id: 'log-1',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       actorUid: 'u-kim',
       actorName: '김하늘',
       action: 'ai.generate',
@@ -1172,7 +1176,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'log-2',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       actorUid: 'u-park',
       actorName: '박서준',
       action: 'ai.extract',
@@ -1187,7 +1191,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'log-3',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       actorUid: 'u-kim',
       actorName: '김하늘',
       action: 'ai.ask',
@@ -1201,7 +1205,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'log-4',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       actorUid: 'u-kim',
       actorName: '김하늘',
       action: 'doc.export',
@@ -1213,7 +1217,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'log-5',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       actorUid: 'u-park',
       actorName: '박서준',
       action: 'task.update',
@@ -1225,7 +1229,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'log-6',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       actorUid: 'u-kim',
       actorName: '김하늘',
       action: 'login',
@@ -1238,7 +1242,7 @@ export function buildSeedData(): SeedData {
   const usage: AiUsageRecord[] = [
     {
       id: 'usage-1',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       uid: 'u-kim',
       date: addDaysISO(today, -3),
       operation: 'docGenerate',
@@ -1249,7 +1253,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'usage-2',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       uid: 'u-park',
       date: receivedTwoDaysAgo,
       operation: 'noticeExtract',
@@ -1260,7 +1264,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'usage-3',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       uid: 'u-kim',
       date: addDaysISO(today, -1),
       operation: 'policyAsk',
@@ -1271,7 +1275,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'usage-4',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       uid: 'u-kim',
       date: today,
       operation: 'docCheck',
@@ -1282,7 +1286,7 @@ export function buildSeedData(): SeedData {
     },
     {
       id: 'usage-5',
-      schoolId: DEMO_SCHOOL_ID,
+      schoolId: DEFAULT_SCHOOL_ID,
       uid: 'u-choi',
       date: today,
       operation: 'policyAsk',
@@ -1315,5 +1319,35 @@ export function buildSeedData(): SeedData {
     auditLogs,
     usage,
     settings,
+  };
+}
+
+export function buildInitialData(): SeedData {
+  const createdAt = nowISO();
+  return {
+    school: {
+      id: DEFAULT_SCHOOL_ID,
+      name: '우리 학교',
+      district: '교육지원청',
+      createdAt,
+    },
+    members: [],
+    templates: buildDocumentTemplates(createdAt),
+    formTemplates: [],
+    sources: [],
+    chunks: [],
+    drafts: [],
+    policyQueries: [],
+    notices: [],
+    tasks: [],
+    qualityFeedback: [],
+    auditLogs: [],
+    usage: [],
+    settings: {
+      fontScale: 100,
+      dailyAiQuota: 40,
+      retentionYears: 1,
+      aiProvider: 'auto',
+    },
   };
 }

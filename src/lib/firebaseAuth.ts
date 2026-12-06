@@ -4,15 +4,11 @@ import {
   browserLocalPersistence,
   getAuth,
   getRedirectResult,
-  linkWithCredential,
   onAuthStateChanged,
-  sendPasswordResetEmail,
   setPersistence,
-  signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   signOut,
-  type AuthCredential,
   type User,
 } from 'firebase/auth';
 
@@ -47,30 +43,9 @@ export async function signInWithGoogle(): Promise<User> {
   }
 }
 
-export function googleCredentialFromError(error: unknown): AuthCredential | null {
-  return GoogleAuthProvider.credentialFromError(
-    error as Parameters<typeof GoogleAuthProvider.credentialFromError>[0],
-  );
-}
-
-export async function linkGoogleCredential(user: User, credential: AuthCredential): Promise<User> {
-  const result = await linkWithCredential(user, credential);
-  return result.user;
-}
-
 export async function completeGoogleRedirect(): Promise<User | null> {
   const result = await getRedirectResult(auth);
   return result?.user ?? null;
-}
-
-export async function signInWithEmailPassword(email: string, password: string): Promise<User> {
-  await setPersistence(auth, browserLocalPersistence);
-  const result = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
-  return result.user;
-}
-
-export async function sendPasswordReset(email: string): Promise<void> {
-  await sendPasswordResetEmail(auth, email.trim().toLowerCase());
 }
 
 export async function signOutFirebase(): Promise<void> {

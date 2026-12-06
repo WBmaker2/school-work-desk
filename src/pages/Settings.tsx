@@ -71,7 +71,7 @@ export default function Settings() {
   const setSchoolContext = useAppStore((state) => state.setSchoolContext);
   const updateMemberRole = useAppStore((state) => state.updateMemberRole);
   const updateSettings = useAppStore((state) => state.updateSettings);
-  const resetDemo = useAppStore((state) => state.resetDemo);
+  const resetWorkspace = useAppStore((state) => state.resetWorkspace);
   const showToast = useAppStore((state) => state.showToast);
   const navigate = useNavigate();
 
@@ -642,7 +642,7 @@ export default function Settings() {
             </div>
             <div className="data-actions">
               <Button variant="secondary" onClick={exportBackup} icon={<Download aria-hidden />}>JSON 백업 내려받기</Button>
-              <Button variant="danger" onClick={() => setResetOpen(true)} icon={<RotateCcw aria-hidden />}>예시 데이터로 초기화</Button>
+              <Button variant="danger" onClick={() => setResetOpen(true)} icon={<RotateCcw aria-hidden />}>workspace 데이터 초기화</Button>
             </div>
             <p className="muted small">백업에는 문서 초안과 규정 자료가 포함됩니다. 개인정보가 있는 파일은 안전하게 보관하세요.</p>
           </Panel>
@@ -677,13 +677,13 @@ export default function Settings() {
       <Modal
         open={resetOpen}
         onClose={() => setResetOpen(false)}
-        title="예시 데이터로 초기화할까요?"
-        description="현재 브라우저의 문서·규정·공지·업무·감사 기록이 모두 사라지고, 처음 예시 데이터로 돌아갑니다."
+        title="workspace 데이터를 초기화할까요?"
+        description="현재 브라우저의 문서·규정·공지·업무·감사 기록이 모두 사라지고, 빈 workspace로 돌아갑니다. 계정과 소속 정보는 유지됩니다."
         size="md"
         footer={
           <>
             <Button variant="secondary" onClick={() => setResetOpen(false)}>취소</Button>
-            <Button variant="danger" onClick={() => { resetDemo(); navigate('/login'); }}>초기화하고 로그인으로</Button>
+            <Button variant="danger" onClick={() => { resetWorkspace(); navigate('/login'); }}>초기화하고 로그인으로</Button>
           </>
         }
       >

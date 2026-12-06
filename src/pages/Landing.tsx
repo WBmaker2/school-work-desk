@@ -369,7 +369,7 @@ export default function Landing() {
         <section className="landing-cta">
           <Sparkles aria-hidden />
           <h2>오늘의 문서와 마감을<br />한 화면에서 시작하세요.</h2>
-          <p>예시 학교 데이터로 세 방을 모두 체험할 수 있습니다. 실제 학교 데이터는 연결하지 않습니다.</p>
+          <p>예시 학교 데이터로 세 방의 흐름을 확인할 수 있습니다. 실제 학교 데이터는 연결하지 않습니다.</p>
           <Link to={session ? '/desk' : '/login'} className="btn btn-primary btn-lg btn-pulse">
             교무실 들어가기 <ArrowRight aria-hidden />
           </Link>

@@ -6,7 +6,7 @@
 | 작성일 | 2026-12-06 |
 | 기준 문서 | `docs/DESIGN.md` v0.1 |
 | 구현 범위 | 파일럿 MVP (세 개의 방 전체) + 로컬 실행 모드 |
-| 현재 단계 | Phase 0~9 구현 완료, 실제 AI 품질 검증·Firebase 전체 배포 완료 |
+| 현재 단계 | Phase 0~10 구현 완료, Firebase 전체 배포·마스터 관리자 운영 가능 |
 
 ## 1. 구현 전략
 
@@ -208,6 +208,24 @@
 > 전체 배포: <https://school-work-desk-app.web.app>
 > 상세 계획·품질 결과·배포 구성은 `docs/PLAN_FIREBASE_FUNCTIONS.md`에 있다.
 
+### Phase 10 — 마스터 관리자·사용자 관리 (완료)
+
+- [x] Firebase Auth 이메일·비밀번호 로그인
+- [x] `ketarou85@gmail.com`·`ketarou85@dc.es.kr` 마스터 지정
+- [x] `/admin/users` 마스터 전용 사용자 관리
+- [x] 사용자 추가·수정·삭제와 초기 비밀번호 설정
+- [x] Firestore 사용자 목록·감사 기록
+- [x] Firebase Auth 계정 생성·비활성화·삭제 연동
+- [x] 등록되지 않은 계정·중지·삭제 계정 로그인 차단
+- [x] 마스터 계정 수정·삭제 보호
+- [x] 비밀번호 재설정 메일
+- [x] 데스크톱·모바일·axe 접근성 확인
+- [ ] Google OAuth 로그인 (OAuth 클라이언트 origin 콘솔 등록 후)
+
+> 배포: <https://school-work-desk-app.web.app>
+> 관리자: <https://school-work-desk-app.web.app/admin/users>
+> 상세 계획·검증은 `docs/PLAN_MASTER_ADMIN.md`에 있다.
+
 ## 3. 화면 목록
 
 | 경로 | 화면 | 상태 |
@@ -231,6 +249,7 @@
 | `/deadline/briefing` | 주간 브리핑 | 완료 |
 | `/settings` | 설정·감사 | 완료 |
 | `/quality` | 파일럿 품질·피드백 (부장·행정·관리자) | 완료 |
+| `/admin/users` | 마스터 관리자 사용자 관리 | 완료 |
 
 ## 4. 데이터·계약
 
@@ -245,6 +264,8 @@
 - `src/lib/deployment.ts`: 정적 데모 감지·자산 경로·HWPX 안내
 - `functions/src/ai.mjs`, `functions/src/hwpx.mjs`: 개발 서버와 Functions 공유 구현
 - `scripts/eval-real-ai.mjs`: 실제 원격 AI 품질 점검
+- `functions/src/admin.mjs`: 세션·사용자 관리 API
+- `src/lib/adminApi.ts`, `src/pages/AdminUsers.tsx`: 관리자 사용자 관리 화면
 
 ## 5. 수용 기준
 
@@ -260,6 +281,7 @@
 10. GitHub Pages 정적 데모에서 로컬 AI·세 방·품질 콘솔·본문 기록이 동작하고, HWPX는 로컬 실행 안내를 보여준다.
 11. 실제 OpenCode 키로 4개 AI 작업이 통과하고, Functions 에뮬레이터에서 AI·HWPX가 동작한다.
 12. Firebase Hosting + Functions 배포 URL에서 원격 AI와 HWPX 생성·미리보기·다운로드가 동작한다.
+13. 마스터 관리자만 로그인 사용자를 추가·수정·삭제할 수 있고, 등록되지 않은 계정은 로그인할 수 없다.
 
 ## 6. 실행
 

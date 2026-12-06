@@ -14,6 +14,7 @@ import type {
   FormatCheck,
   GeneratedDraft,
   HwpxFormTemplate,
+  ManagedUser,
   Member,
   QualityFeedback,
   Notice,
@@ -64,6 +65,7 @@ interface AppState extends SeedData {
   toasts: Toast[];
   lastBriefingAt: string | null;
   signIn: (input: { uid?: string; name: string; role: Role }) => void;
+  setAuthSession: (profile: ManagedUser) => void;
   signOut: () => void;
   createDraft: (input: CreateDraftInput) => string;
   updateDraft: (id: string, patch: Partial<DocumentDraft>) => void;
@@ -180,6 +182,37 @@ export const useAppStore = create<AppState>()(
       toasts: [],
       lastBriefingAt: null,
 
+      setAuthSession: (profile) => {
+        const state = get();
+        const memberUid = profile.uid ?? `google-${profile.email}`;
+        const existing = state.members.find(
+          (member) => member.uid === memberUid || (member.email && member.email.toLowerCase() === profile.email.toLowerCase()),
+        );
+        const member: Member = {
+          uid: existing?.uid ?? memberUid,
+          schoolId: DEMO_SCHOOL_ID,
+          role: profile.role,
+          displayName: profile.displayName,
+          department: profile.department || (profile.role === 'admin' ? '관리자' : profile.role === 'staff' ? '교무행정실' : '교사'),
+          email: profile.email,
+          createdAt: existing?.createdAt ?? nowISO(),
+        };
+        set({
+          members: existing
+            ? state.members.map((item) => (item.uid === existing.uid ? member : item))
+            : [member, ...state.members],
+          session: {
+            uid: member.uid,
+            name: profile.displayName,
+            role: profile.role,
+            signedInAt: nowISO(),
+            demo: false,
+            email: profile.email,
+            isMaster: profile.isMaster,
+          },
+        });
+      },
+
       signIn: ({ uid: memberUid, name, role }) => {
         const state = get();
         let member = memberUid
@@ -202,6 +235,7 @@ export const useAppStore = create<AppState>()(
           role: member.role,
           signedInAt: nowISO(),
           demo: true,
+          isMaster: false,
         };
         set({ session });
         get().addAudit({
@@ -941,6 +975,7 @@ export const useAppStore = create<AppState>()(
         const {
           toasts,
           signIn,
+          setAuthSession,
           signOut,
           createDraft,
           updateDraft,

@@ -11,6 +11,7 @@ import {
   Plus,
   Scale,
   Settings as SettingsIcon,
+  ShieldCheck,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ import { cn } from '../lib/utils';
 import { formatKoreanDate, isWithinWeek, todayISO, weekStartOfWeek } from '../lib/dates';
 import { useAiStatus } from '../lib/ai/useAiStatus';
 import { REPO_URL, STATIC_DEMO } from '../lib/deployment';
+import { signOutFirebase } from '../lib/firebaseAuth';
 import { useAppStore } from '../store/useAppStore';
 import { UpdateLogModal } from './UpdateLogModal';
 import { Badge, IconButton, ToastViewport } from './ui';
@@ -63,6 +65,7 @@ const PAGE_LABELS: Record<string, string> = {
   '/deadline/calendar': '주간 캘린더',
   '/deadline/briefing': '주간 브리핑',
   '/settings': '설정',
+  '/admin/users': '사용자 관리',
 };
 
 function roomFromPath(path: string): 'dashboard' | 'doc' | 'policy' | 'deadline' | 'settings' {
@@ -82,6 +85,7 @@ function breadcrumbFor(path: string): { room: string; page: string } {
   if (path.startsWith('/doc')) return { room: '문서실', page: PAGE_LABELS[path] ?? '문서실' };
   if (path.startsWith('/policy')) return { room: '규정 레이더', page: PAGE_LABELS[path] ?? '규정 레이더' };
   if (path.startsWith('/deadline')) return { room: '마감 레이더', page: PAGE_LABELS[path] ?? '마감 레이더' };
+  if (path.startsWith('/admin')) return { room: '마스터 관리자', page: '사용자 관리' };
   if (path.startsWith('/settings')) return { room: '설정', page: '설정·감사' };
   return { room: '학교 업무 데스크', page: '대시보드' };
 }
@@ -118,6 +122,7 @@ export function AppShell() {
   }, [breadcrumb.page, location.pathname]);
 
   const handleLogout = () => {
+    void signOutFirebase().catch(() => undefined);
     signOut();
     navigate('/login');
   };
@@ -211,11 +216,21 @@ export function AppShell() {
               <span>품질·피드백</span>
             </NavLink>
           )}
+          {session?.isMaster && (
+            <NavLink to="/admin/users" className={({ isActive }) => cn('sidebar-link', isActive && 'is-active')}>
+              <ShieldCheck aria-hidden />
+              <span>사용자 관리</span>
+            </NavLink>
+          )}
           <div className="user-card">
             <div className="avatar" aria-hidden>{session?.name.slice(0, 1)}</div>
             <div className="user-meta">
               <strong>{session?.name}</strong>
-              <span>{session?.role === 'admin' ? '관리자' : session?.role === 'staff' ? '부장·행정' : '교사'} · 체험 모드</span>
+              <span>
+                {session?.isMaster
+                  ? '마스터 관리자'
+                  : `${session?.role === 'admin' ? '관리자' : session?.role === 'staff' ? '부장·행정' : '교사'} · ${session?.demo ? '체험 모드' : '로그인'}`}
+              </span>
             </div>
             <IconButton label="로그아웃" onClick={handleLogout}>
               <LogOut />

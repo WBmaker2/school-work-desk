@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
+import { useAuthSession } from './lib/useAuthSession';
 import { useAppStore } from './store/useAppStore';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -20,6 +21,7 @@ import DeadlineCalendar from './pages/deadline/Calendar';
 import Briefing from './pages/deadline/Briefing';
 import Settings from './pages/Settings';
 import Quality from './pages/Quality';
+import AdminUsers from './pages/AdminUsers';
 import NotFound from './pages/NotFound';
 
 function ProtectedLayout() {
@@ -32,6 +34,7 @@ function ProtectedLayout() {
 }
 
 export default function App() {
+  useAuthSession();
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
@@ -54,6 +57,7 @@ export default function App() {
         <Route path="/deadline/briefing" element={<Briefing />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/quality" element={<Quality />} />
+        <Route path="/admin/users" element={<AdminUsers />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>

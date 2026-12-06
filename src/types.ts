@@ -12,6 +12,8 @@ export interface Session {
   role: Role;
   signedInAt: string;
   demo: boolean;
+  email?: string;
+  isMaster?: boolean;
 }
 
 export interface School {
@@ -270,6 +272,20 @@ export interface HwpxFormTemplate {
   fields: string[];
   uploadedAt: string;
   lastUsedAt?: string;
+}
+
+export interface ManagedUser {
+  id: string;
+  email: string;
+  displayName: string;
+  role: Role;
+  department: string;
+  active: boolean;
+  isMaster: boolean;
+  uid?: string;
+  createdAt: string;
+  updatedAt: string;
+  lastLoginAt?: string;
 }
 
 export interface QualityFeedback {

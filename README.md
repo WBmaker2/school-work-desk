@@ -93,14 +93,13 @@ REAL_HWPX="/path/to/form.hwpx" npm run verify:real
 
 - **관리자 페이지**: <https://school-work-desk-app.web.app/admin/users>
 - 마스터 계정: `ketarou85@gmail.com`, `ketarou85@dc.es.kr`
-- 로그인 화면에서 마스터 이메일과 비밀번호로 로그인하면 관리자 페이지로 이동합니다.
-- 마스터는 선생님의 로그인 이메일·이름·역할·부서·소속 학교·소속 교육지원청·사용 여부·초기 비밀번호를 추가·수정·삭제할 수 있습니다.
+- 로그인 화면에서 마스터 Google 계정으로 로그인하면 관리자 페이지로 이동합니다.
+- 마스터는 선생님의 Google 로그인 이메일·이름·역할·부서·소속 학교·소속 교육지원청·사용 여부를 추가·수정·삭제할 수 있습니다. 새 사용자는 비밀번호 없이 등록할 수 있습니다.
 - 로그인한 사용자는 설정 → 학교·멤버 → **내 소속**에서 자기 학교·교육지원청을 직접 등록할 수 있습니다. 내 소속이 없으면 관리자의 학교 기본 정보가 표시됩니다.
 - 현재 문서·규정·공지 데이터는 하나의 workspace를 함께 사용합니다. 소속은 표시 이름을 바꾸는 단계이며, 학교별 데이터 분리는 다음 단계입니다.
-- 등록되지 않았거나 사용 중지·삭제된 계정은 로그인할 수 없습니다.
-- 비밀번호를 잊으면 로그인 화면의 **비밀번호 재설정 메일 받기**를 사용합니다.
-- 현재 로그인은 Firebase 이메일·비밀번호 방식입니다. Google OAuth를 쓰려면 커스텀 Hosting 사이트의 OAuth 클라이언트 origin을 Google Cloud Console에서 추가해야 합니다.
-- 상세 계획·검증은 `docs/PLAN_MASTER_ADMIN.md`에 있습니다.
+- 등록되지 않았거나 사용 중지·삭제된 계정은 Google 로그인 후에도 접근할 수 없습니다.
+- 기존 이메일·비밀번호 계정은 로그인 화면의 **기존 이메일·비밀번호로 로그인**으로 계속 사용할 수 있습니다. 처음 Google 로그인을 할 때 기존 비밀번호로 한 번 확인하면 Google 계정과 연결됩니다.
+- Google 로그인은 Firebase Authentication에서 활성화되어 있고, `school-work-desk-app.web.app` 도메인이 승인되어 있습니다. 상세 계획·검증은 `docs/PLAN_GOOGLE_LOGIN.md`와 `docs/PLAN_MASTER_ADMIN.md`에 있습니다.
 
 ### 테스트
 
@@ -130,8 +129,8 @@ npm test
 
 ## 현재 범위
 
-파일럿 로컬 모드입니다. Firebase 프로젝트·Google OAuth·실제 AI API 키를 연결하지 않아도 세 방의 흐름을 끝까지 확인할 수 있게 만들었습니다.
-배포 단계에서는 `src/store`, `src/lib/ai`, `server/hwpx.mjs`의 경계를 Firebase Auth·Firestore·Storage·Functions로 교체합니다.
+로컬 체험 모드에서는 Firebase 연결 없이 세 방의 흐름을 끝까지 확인할 수 있습니다. 배포 사이트는 Firebase Auth(Google 로그인)·Firestore·Functions와 연결되어 있습니다.
+문서·규정·공지 데이터는 아직 브라우저 `localStorage`에 저장되며, 계정·소속·사용자 관리 정보는 Firestore에 저장됩니다.
 기존 HWPX 양식 채우기는 이제 `server/hwpx.mjs`의 `fill` 경로와 문서실 템플릿 화면에서 동작합니다.
 실제 학교 양식 2~3종의 최종 서식 검증은 파일럿 학교 파일을 받은 뒤 진행합니다.
 파일럿 품질 콘솔(`/quality`)은 교사 피드백과 로컬 회귀 점검을 모읍니다. 계획은 `docs/PLAN_PILOT_QUALITY.md`에 있습니다.

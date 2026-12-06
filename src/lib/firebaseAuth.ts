@@ -1,12 +1,18 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
+  GoogleAuthProvider,
   browserLocalPersistence,
   getAuth,
+  getRedirectResult,
+  linkWithCredential,
   onAuthStateChanged,
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
+  signInWithPopup,
+  signInWithRedirect,
   signOut,
+  type AuthCredential,
   type User,
 } from 'firebase/auth';
 
@@ -23,6 +29,39 @@ const firebaseConfig = {
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
+
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export async function signInWithGoogle(): Promise<User> {
+  await setPersistence(auth, browserLocalPersistence);
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    return result.user;
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+      await signInWithRedirect(auth, googleProvider);
+    }
+    throw error;
+  }
+}
+
+export function googleCredentialFromError(error: unknown): AuthCredential | null {
+  return GoogleAuthProvider.credentialFromError(
+    error as Parameters<typeof GoogleAuthProvider.credentialFromError>[0],
+  );
+}
+
+export async function linkGoogleCredential(user: User, credential: AuthCredential): Promise<User> {
+  const result = await linkWithCredential(user, credential);
+  return result.user;
+}
+
+export async function completeGoogleRedirect(): Promise<User | null> {
+  const result = await getRedirectResult(auth);
+  return result?.user ?? null;
+}
 
 export async function signInWithEmailPassword(email: string, password: string): Promise<User> {
   await setPersistence(auth, browserLocalPersistence);

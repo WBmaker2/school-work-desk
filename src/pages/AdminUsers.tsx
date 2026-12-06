@@ -186,12 +186,8 @@ export default function AdminUsers() {
       setFormError('이메일과 이름을 입력해 주세요.');
       return;
     }
-    if (!editing && password.length < 8) {
-      setFormError('처음 등록하는 사용자는 8자 이상의 초기 비밀번호가 필요합니다.');
-      return;
-    }
-    if (editing && password && password.length < 8) {
-      setFormError('새 비밀번호는 8자 이상이어야 합니다.');
+    if (password && password.length < 8) {
+      setFormError('비밀번호를 입력할 경우 8자 이상이어야 합니다.');
       return;
     }
     setSaving(true);
@@ -214,7 +210,7 @@ export default function AdminUsers() {
           : await createManagedUser({
               ...form,
               email: form.email.trim().toLowerCase(),
-              password,
+              password: password || undefined,
             });
       setUsers(nextUsers);
       if (editing?.isMaster && session?.email?.toLowerCase() === editing.email.toLowerCase()) {
@@ -231,7 +227,7 @@ export default function AdminUsers() {
             : '사용자를 추가했습니다',
         message: editing
           ? `${form.displayName} 선생님의 정보가 업데이트되었습니다.`
-          : `${form.displayName} 선생님이 이메일·비밀번호로 로그인할 수 있습니다.`,
+          : `${form.displayName} 선생님이 등록한 Google 계정으로 로그인할 수 있습니다.`,
       });
     } catch (err) {
       setFormError(
@@ -270,7 +266,7 @@ export default function AdminUsers() {
       <PageHeader
         eyebrow="마스터 관리자 · 사용자 관리"
         title="로그인할 수 있는 선생님을 관리합니다"
-        description="등록된 계정만 이 시스템에 로그인할 수 있습니다. 사용자를 추가하고 역할·부서·사용 여부를 관리하세요."
+        description="등록된 Google 계정만 이 시스템에 로그인할 수 있습니다. 사용자를 추가하고 역할·부서·사용 여부를 관리하세요."
         actions={
           <>
             <Button variant="secondary" onClick={() => void load()} loading={loading} icon={<RefreshCw aria-hidden />}>
@@ -306,7 +302,7 @@ export default function AdminUsers() {
         <Crown aria-hidden />
         <div>
           <strong>마스터 관리자</strong>
-          <p>{masterEmails.join(', ') || 'ketarou85@gmail.com'} · 이메일 로그인 후 이 화면에 들어올 수 있습니다.</p>
+          <p>{masterEmails.join(', ') || 'ketarou85@gmail.com'} · Google 계정으로 로그인하면 이 화면에 들어올 수 있습니다.</p>
         </div>
         <Badge tone="gold">보호된 계정</Badge>
       </div>
@@ -427,7 +423,7 @@ export default function AdminUsers() {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title={editing?.isMaster ? '마스터 관리자 정보 수정' : editing ? '사용자 정보 수정' : '로그인 사용자 추가'}
-        description={editing?.isMaster ? '마스터 관리자의 이름과 부서만 수정할 수 있습니다. 이메일·역할·사용 여부는 보호됩니다.' : editing ? '이메일은 변경할 수 없습니다. 이름·역할·부서·사용 여부를 수정합니다.' : '선생님이 로그인할 이메일을 등록합니다.'}
+        description={editing?.isMaster ? '마스터 관리자의 이름과 부서만 수정할 수 있습니다. 이메일·역할·사용 여부는 보호됩니다.' : editing ? '이메일은 변경할 수 없습니다. 이름·역할·부서·소속·사용 여부를 수정합니다.' : '선생님이 Google 로그인에 사용할 이메일을 등록합니다.'}
         size="md"
         footer={
           <>
@@ -445,7 +441,7 @@ export default function AdminUsers() {
           </div>
         )}
         <div className="admin-form-grid">
-          <Field label="로그인 이메일" htmlFor="admin-user-email" required hint={editing ? '이메일은 변경할 수 없습니다.' : '이 주소와 비밀번호로 로그인합니다.'}>
+          <Field label="로그인 이메일" htmlFor="admin-user-email" required hint={editing ? '이메일은 변경할 수 없습니다.' : '이 Google 계정 이메일로 로그인합니다.'}>
             <Input
               id="admin-user-email"
               type="email"
@@ -501,10 +497,13 @@ export default function AdminUsers() {
           )}
           {!editing?.isMaster && (
             <Field
-              label={editing ? '새 비밀번호' : '초기 비밀번호'}
+              label={editing ? '새 비밀번호 (선택)' : '기존 이메일 로그인용 비밀번호 (선택)'}
               htmlFor="admin-user-password"
-              required={!editing}
-              hint={editing ? '변경할 때만 입력하세요. 비우면 기존 비밀번호를 유지합니다.' : '8자 이상. 선생님께 전달할 임시 비밀번호입니다.'}
+              hint={
+                editing
+                  ? 'Google 로그인만 쓰면 비워 두세요. 기존 이메일 로그인 비밀번호를 바꿀 때만 입력합니다.'
+                  : 'Google 로그인만 쓰면 비워 두세요. 기존 이메일 로그인도 허용할 때만 8자 이상 입력합니다.'
+              }
               className="admin-password-field"
             >
               <Input
@@ -513,7 +512,7 @@ export default function AdminUsers() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="new-password"
-                placeholder={editing ? '변경하지 않으려면 비워 두세요' : '8자 이상'}
+                placeholder={editing ? '변경하지 않으려면 비워 두세요' : '비워 두면 Google 로그인만 사용'}
               />
             </Field>
           )}

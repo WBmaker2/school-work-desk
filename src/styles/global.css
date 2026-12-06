@@ -14923,6 +14923,53 @@ table {
   justify-content: center;
 }
 
+.google-oauth-btn {
+  width: 100%;
+  justify-content: center;
+  background: #fff;
+  border-color: var(--line-strong);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.google-oauth-btn:hover:not(:disabled) {
+  background: #f8f9fa;
+  border-color: var(--room-accent);
+  color: var(--ink);
+}
+
+.google-oauth-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.google-fallback-toggle {
+  justify-self: center;
+  padding: 0;
+  font-size: 0.66rem;
+}
+
+.google-link-card {
+  border-color: color-mix(in srgb, var(--amber) 30%, var(--line));
+  background: color-mix(in srgb, var(--amber-soft) 55%, var(--surface));
+}
+
+.google-link-card .google-login-icon {
+  background: var(--amber-soft);
+  color: var(--amber-deep);
+}
+
+.google-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.google-link-actions .text-link {
+  padding: 0;
+  font-size: 0.66rem;
+}
+
 .google-master-note {
   margin: 0;
   color: var(--ink-faint);

@@ -31,7 +31,7 @@ const CreateUserSchema = z.object({
   schoolName: z.string().trim().max(100).default(''),
   district: z.string().trim().max(120).default(''),
   active: z.boolean().default(true),
-  password: PasswordSchema,
+  password: PasswordSchema.optional(),
 });
 const UpdateUserSchema = z.object({
   displayName: z.string().trim().min(1).max(80).optional(),
@@ -264,9 +264,7 @@ async function upsertAuthUser(email, input) {
     };
     return auth.updateUser(existing.uid, patch);
   }
-  if (!input.password) {
-    throw new AdminError('PASSWORD_REQUIRED', '처음 등록하는 사용자는 초기 비밀번호가 필요합니다.', 400);
-  }
+  if (!input.password) return null;
   return auth.createUser({
     email,
     password: input.password,
@@ -385,7 +383,7 @@ async function handleUsers(req, res, actorEmail) {
       district: input.district,
       active: input.active,
       isMaster: false,
-      uid: authUser.uid,
+      ...(authUser ? { uid: authUser.uid } : {}),
       createdAt: now,
       updatedAt: now,
       createdBy: actorEmail,
@@ -435,11 +433,13 @@ async function handleUsers(req, res, actorEmail) {
     });
     const patch = {
       ...profilePatch,
-      uid: authUser.uid,
+      ...(authUser ? { uid: authUser.uid } : {}),
       updatedAt: new Date().toISOString(),
     };
     await ref.set(patch, { merge: true });
-    if (patch.active === false || patch.role || password) await revokeIfPossible(targetEmail, { ...doc.data(), uid: authUser.uid });
+    if (patch.active === false || patch.role || password) {
+      await revokeIfPossible(targetEmail, { ...doc.data(), ...(authUser ? { uid: authUser.uid } : {}) });
+    }
     await audit(actorEmail, 'update', targetEmail, Object.entries(parsed.data).map(([key, value]) => `${key}=${value}`).join(' · '));
     sendJson(res, 200, { users: await listUsers() });
     return;

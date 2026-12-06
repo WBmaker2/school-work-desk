@@ -105,3 +105,31 @@ main 브랜치 push
   - HWPX 다이얼로그 안내·비활성 확인
   - 새로고침 후 HashRouter 유지 확인
 - GitHub Actions 실행 로그와 Pages 배포 상태 확인
+
+## 8. 구현·검증 결과 (2026-12-06)
+
+- `vite.config.ts`: `GITHUB_PAGES=1`일 때 base `/school-work-desk/`
+- `src/main.tsx`: 정적 데모에서 HashRouter, 일반 실행에서 BrowserRouter
+- `src/lib/deployment.ts`: 정적 데모 감지·저장소 URL·HWPX 안내·base 자산 경로
+- `src/components/AppShell.tsx`: 정적 데모 상단 안내 바
+- `src/pages/Landing.tsx`: 정적 데모에서 HWPX 표현을 “로컬 실행에서 변환”으로 변경
+- `src/components/ExportDialog.tsx`, `src/components/HwpxFillDialog.tsx`: HWPX 안내와 버튼 비활성화
+- `src/lib/hwpx.ts`, `src/lib/hwpxFill.ts`: 정적 데모에서 API 호출 전 안내, 예시 양식 base path 수정
+- `.github/workflows/deploy-pages.yml`: `main` 푸시 시 `npm ci` → `npm run build:pages` → Pages 배포
+
+검증:
+
+- `npm test`: 58개 통과
+- `npm run typecheck`: 통과
+- `npm run build`, `npm run build:pages`: 성공
+- GitHub Actions run `47606930098`: build·deploy 성공
+- 배포 URL: <https://wbmaker2.github.io/school-work-desk/>
+- 배포 사이트에서 확인:
+  - 정적 데모 랜딩·안내 문구
+  - 체험 로그인 → 대시보드(교사 역할)
+  - 상단 정적 데모 안내 바와 `AI 초안 · 로컬 모드`
+  - HWPX 내보내기 안내와 “서식 미리보기”·“HWPX 내려받기” 비활성화
+  - 문서 편집기 해시 경로 새로고침
+  - 390px 모바일 가로 스크롤 없음
+  - 정적 데모 주요 화면 axe WCAG 2 A/AA 위반 0건
+- 정적 미리보기에서 로컬 AI 문서 생성(모델 `local-rule-v1`) 확인

@@ -1,0 +1,49 @@
+{
+  "name": "school-work-desk",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "교사의 문서실·규정 레이더·마감 레이더를 한곳에 모은 학교 업무 데스크",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "start": "node server/index.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b --noEmit",
+    "mock:ai": "node scripts/mock-ai-server.mjs",
+    "build:pages": "tsc -b && VITE_STATIC_DEMO=1 GITHUB_PAGES=1 vite build",
+    "preview:pages": "GITHUB_PAGES=1 vite preview"
+  },
+  "dependencies": {
+    "date-fns": "^4.1.0",
+    "dompurify": "^3.2.6",
+    "dotenv": "^18.0.10",
+    "kordoc": "4.24.16",
+    "lucide-react": "^0.511.0",
+    "marked": "^15.0.12",
+    "pdfjs-dist": "^5.2.133",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.6.2",
+    "zod": "^3.25.56",
+    "zustand": "^5.0.5"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "@types/dompurify": "^3.0.5",
+    "@types/node": "^22.15.30",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^4.5.1",
+    "jsdom": "^26.1.0",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

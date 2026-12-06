@@ -1,0 +1,86 @@
+:root {
+  --paper: #f7f4ec;
+  --paper-2: #efe9dc;
+  --paper-3: #e6dece;
+  --surface: #fffdf7;
+  --surface-2: #fbf8f0;
+  --ink: #20251f;
+  --ink-soft: #5d6459;
+  --ink-faint: #6b7267;
+  --navy: #243b53;
+  --navy-deep: #172a3d;
+  --navy-soft: #e6ebef;
+  --teal: #167d6d;
+  --teal-deep: #0f5f53;
+  --teal-soft: #e1efeb;
+  --amber: #c47a1a;
+  --amber-deep: #96590f;
+  --amber-soft: #f7ebd5;
+  --gold: #e9c46a;
+  --gold-soft: #fbf1d4;
+  --red: #b83a3a;
+  --red-soft: #f8e5e2;
+  --success: #2f8f5b;
+  --success-soft: #e3f1e8;
+  --line: #d6cdbc;
+  --line-strong: #bdb19b;
+  --line-faint: #e7e0d3;
+  --shadow-sm: 0 1px 0 rgba(32, 37, 31, 0.06), 0 2px 6px rgba(32, 37, 31, 0.04);
+  --shadow-md: 0 10px 30px rgba(23, 42, 61, 0.09), 0 2px 6px rgba(32, 37, 31, 0.05);
+  --shadow-lg: 0 24px 70px rgba(23, 42, 61, 0.18), 0 4px 14px rgba(32, 37, 31, 0.08);
+
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR',
+    sans-serif;
+  --font-serif: 'Gowun Batang', 'Nanum Myeongjo', 'Apple SD Gothic Neo', serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'D2Coding', monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --sidebar-w: 264px;
+  --topbar-h: 68px;
+  --content-max: 1360px;
+  --room-accent: var(--navy);
+  --room-accent-deep: var(--navy-deep);
+  --room-accent-soft: var(--navy-soft);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  color-scheme: light;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+.room-doc {
+  --room-accent: var(--navy);
+  --room-accent-deep: var(--navy-deep);
+  --room-accent-soft: var(--navy-soft);
+}
+
+.room-policy {
+  --room-accent: var(--teal);
+  --room-accent-deep: var(--teal-deep);
+  --room-accent-soft: var(--teal-soft);
+}
+
+.room-deadline {
+  --room-accent: var(--amber);
+  --room-accent-deep: var(--amber-deep);
+  --room-accent-soft: var(--amber-soft);
+}
+
+.room-dashboard,
+.room-settings {
+  --room-accent: var(--navy);
+  --room-accent-deep: var(--navy-deep);
+  --room-accent-soft: var(--navy-soft);
+}

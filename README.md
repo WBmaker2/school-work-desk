@@ -1,0 +1,113 @@
+# 학교 업무 데스크
+
+교사의 **문서실**, **규정 레이더**, **마감 레이더**를 한 화면에 모은 학교 내부 업무용 웹앱입니다.
+설계는 [`docs/DESIGN.md`](docs/DESIGN.md), 구현 계획은 [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md),
+변경 기록은 [`docs/UPDATELOG.md`](docs/UPDATELOG.md)에 있습니다.
+
+## 지금 바로 실행
+
+```bash
+npm install
+npm run dev
+```
+
+- 앱: <http://localhost:5173>
+- 로그인 화면에서 **김하늘(교사)**, **박서준(부장·행정)**, **이지은(관리자)** 체험 계정을 고를 수 있습니다.
+- 데이터는 브라우저 `localStorage`에만 저장됩니다. 설정의 **예시 데이터로 초기화**로 언제든 처음 상태로 돌릴 수 있습니다.
+- HWPX 변환은 Vite 개발 서버가 함께 띄우는 로컬 kordoc API(`/api/hwpx`)가 처리합니다.
+- **문서실 → 템플릿 → HWPX 양식 채우기**에서 예시 양식으로 라벨 탐지·값 채우기·구조 검증·미리보기·다운로드를 바로 확인할 수 있습니다.
+- AI는 기본적으로 로컬 규칙 엔진으로 동작합니다. 서버에 OpenCode 키를 연결하면 문서 초안·규정 답변·공지 추출·브리핑이 원격 AI를 거치고, 실패하면 자동으로 로컬로 돌아옵니다.
+- 문서 편집기의 **기록**에서 HWPX 내보내기 전·복원 전 본문을 자동 보관하고, 직접 저장·비교·복원할 수 있습니다.
+
+### 프로덕션 빌드·실행
+
+```bash
+npm run build
+npm start
+```
+
+- <http://localhost:4173>
+- 정적 파일과 HWPX API를 함께 제공하는 로컬 Node 서버입니다.
+
+### 정적 데모 (GitHub Pages)
+
+- **배포 주소**: <https://wbmaker2.github.io/school-work-desk/>
+- `main` 브랜치에 푸시하면 GitHub Actions가 `npm run build:pages`로 빌드해 Pages에 배포합니다.
+- 정적 데모에서는 AI가 **로컬 규칙 엔진**으로 동작합니다.
+- HWPX 생성·미리보기·양식 채우기는 kordoc Node 서버가 필요하므로 정적 데모에서는 안내와 함께 비활성화됩니다.
+- 문서실, 규정 레이더, 마감 레이더, 품질 콘솔, 본문 기록은 배포된 데모에서도 사용할 수 있습니다.
+- 하위 경로 배포를 위해 정적 데모는 HashRouter(`#/doc/...`)를 사용합니다.
+
+```bash
+npm run build:pages     # /school-work-desk/ 기준 정적 빌드
+npm run preview:pages   # 하위 경로 빌드 미리보기
+```
+
+전체 HWPX 기능은 아래 로컬 실행에서 사용합니다.
+
+### 테스트
+
+```bash
+npm test
+```
+
+민감도·마스킹, 규정 검색, 공지 날짜 추출, 예산 계산, ICS, 신구대조표, 서식 체크, 주간 브리핑, HWPX 양식 채우기, AI 인용 검증, 파일럿 품질 지표·회귀 fixture, 본문 기록·복원을 테스트합니다. 총 58개 테스트입니다.
+
+## 세 개의 방
+
+| 방 | 할 수 있는 일 |
+|---|---|
+| 문서실 | 템플릿 선택 → AI 초안 → 편집 → 누락·서식 체크 → HWPX 생성·검증·미리보기·다운로드, 신구대조표, 기존 HWPX 양식 라벨 탐지·빈칸 채우기, 본문 기록·비교·복원 |
+| 규정 레이더 | 규정 문서함, 조항 단위 검색, 출처·시행일·적용 조건이 붙은 답변, “문서에 인용”, 자료 추가(txt/md/PDF) |
+| 마감 레이더 | 공지 인박스, 업무·마감·서류 추출, 교사 확인 후 일정 추가, 주간 캘린더, ICS, 주간 브리핑 |
+| 품질 콘솔 | AI 결과 피드백, 핵심 파일럿 지표, 문서·규정·공지 고정 fixture 회귀 점검, 품질 리포트 JSON (부장·행정·관리자) |
+
+## 안전 원칙
+
+- **AI는 초안까지**: 발송·결재·제출은 사람이 합니다.
+- **출처 없는 규정 답변 없음**: 자료에서 찾지 못하면 “찾지 못했습니다”로 답합니다.
+- **민감도 3단계**: 초록은 AI 허용, 노랑은 마스킹 확인 후 허용, 빨강은 AI 전송을 차단합니다.
+- **금액 계산은 코드**: 예산 합계는 AI가 아니라 코드가 계산합니다.
+- **HWPX는 코드가 생성**: AI는 Markdown을 만들고 kordoc이 서식·구조를 담당합니다.
+
+## 현재 범위
+
+파일럿 로컬 모드입니다. Firebase 프로젝트·Google OAuth·실제 AI API 키를 연결하지 않아도 세 방의 흐름을 끝까지 확인할 수 있게 만들었습니다.
+배포 단계에서는 `src/store`, `src/lib/ai`, `server/hwpx.mjs`의 경계를 Firebase Auth·Firestore·Storage·Functions로 교체합니다.
+기존 HWPX 양식 채우기는 이제 `server/hwpx.mjs`의 `fill` 경로와 문서실 템플릿 화면에서 동작합니다.
+실제 학교 양식 2~3종의 최종 서식 검증은 파일럿 학교 파일을 받은 뒤 진행합니다.
+파일럿 품질 콘솔(`/quality`)은 교사 피드백과 로컬 회귀 점검을 모읍니다. 계획은 `docs/PLAN_PILOT_QUALITY.md`에 있습니다.
+문서 본문 기록은 브라우저에만 저장되며 AI로 전송하지 않습니다. 계획은 `docs/PLAN_DOC_HISTORY.md`에 있습니다.
+
+### 실제 AI 연결
+
+키는 브라우저 번들에 넣지 않고 서버 프로세스에서만 읽습니다.
+
+```bash
+cp .env.example .env.local
+# .env.local의 OPENCODE_API_KEY를 채운 뒤
+npm run dev
+```
+
+- `OPENCODE_BASE_URL` 기본값: `https://opencode.ai/inference/go/v1`
+- `OPENCODE_MODEL` 기본값: `deepseek-v4.1-flash`
+- `AI_LOCAL_ONLY=1`이면 원격 호출을 끕니다.
+- 설정 → AI 사용량에서 연결 상태를 확인하고 **자동(원격 우선)** 또는 **로컬만**을 고를 수 있습니다.
+- 실제 키 없이 경로를 확인하려면:
+
+```bash
+npm run mock:ai
+OPENCODE_API_KEY=mock OPENCODE_BASE_URL=http://127.0.0.1:9099/v1 npm run dev
+```
+
+모의 서버는 개발 검증용이며 실제 학교 데이터나 실제 AI 품질 평가에 사용하지 않습니다.
+
+## 주요 명령
+
+| 명령 | 설명 |
+|---|---|
+| `npm run dev` | 개발 서버 + HWPX API |
+| `npm run build` | 타입 검사 + 프로덕션 빌드 |
+| `npm start` | 빌드 결과 + HWPX API 서버 |
+| `npm test` | 단위 테스트 |
+| `npm run mock:ai` | OpenAI 호환 모의 AI 서버 (검증용) |

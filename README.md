@@ -58,6 +58,8 @@ npm run deploy:firebase    # Hosting 사이트 + ai/hwpx Functions
   - Hosting 사이트만 분리해 기존 Blaze 프로젝트의 다른 앱과 충돌하지 않게 배포했습니다.
   - `/api/ai`: 사용자별 Gemini API 키(BYOK)를 받아 Gemini로 전달하는 프록시
   - `/api/hwpx`: kordoc HWPX 생성·검증·미리보기·다운로드
+  - 한글 변환은 앱 전체에서 하루 1000회까지입니다. `functions/.env`의 `HWPX_DAILY_LIMIT`로 바꾼 뒤 다시 배포합니다.
+  - 서버 수는 AI 5개, 한글 변환 3개까지입니다(`functions/index.js`). 로컬 서버에는 이 제한이 없습니다.
 - 실제 배포 환경에서 4개 AI 작업 품질 점검 4/4 통과, HWPX 미리보기·다운로드 확인.
 - 상세 결과와 배포 구성은 `docs/PLAN_FIREBASE_FUNCTIONS.md`에 있습니다.
 
@@ -88,7 +90,7 @@ REAL_HWPX="/path/to/form.hwpx" npm run verify:real
 npm test
 ```
 
-민감도·마스킹, 규정 검색, 공지 날짜 추출, 예산 계산, ICS, 신구대조표, 서식 체크, 주간 브리핑, HWPX 양식 채우기, AI 인용 검증, BYOK 키 저장·검증, 로컬 세션, 파일럿 품질 지표·회귀 fixture, 본문 기록·복원, 사용자별 소속 우선순위를 테스트합니다. 총 75개 테스트입니다.
+민감도·마스킹, 규정 검색, 공지 날짜 추출, 예산 계산, ICS, 신구대조표, 서식 체크, 주간 브리핑, HWPX 양식 채우기, AI 인용 검증, BYOK 키 저장·검증, 로컬 세션, 파일럿 품질 지표·회귀 fixture, 본문 기록·복원, 사용자별 소속 우선순위를 테스트합니다. 한글 변환 하루 한도도 함께 확인합니다. 총 80개 테스트입니다.
 
 ## 세 개의 방
 

@@ -2,7 +2,8 @@ import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import { handleAiRequest } from './src/ai.mjs';
 import { handleHwpxRequest } from './src/hwpx.mjs';
-import { handleAdminRequest } from './src/admin.mjs';
+import { db, handleAdminRequest } from './src/admin.mjs';
+import { createDailyLimit, dailyLimitFrom, withDailyLimit } from './src/usageLimit.mjs';
 
 const masterAdminEmails = defineSecret('MASTER_ADMIN_EMAILS');
 
@@ -12,6 +13,17 @@ const runtime = {
   cors: true,
   invoker: 'public',
 };
+
+// 화면은 같은 주소의 /api 경로를 부르므로 다른 사이트에는 열지 않는다.
+const publicRuntime = {
+  ...runtime,
+  cors: ['https://school-work-desk-app.web.app', 'https://school-work-desk-app.firebaseapp.com'],
+};
+
+const handleLimitedHwpx = withDailyLimit(
+  createDailyLimit({ db, limit: dailyLimitFrom(process.env.HWPX_DAILY_LIMIT) }),
+  handleHwpxRequest,
+);
 
 function sendError(res, error) {
   if (res.headersSent) {
@@ -35,8 +47,9 @@ function sendError(res, error) {
 
 export const ai = onRequest(
   {
-    ...runtime,
+    ...publicRuntime,
     memory: '1GiB',
+    maxInstances: 5,
   },
   async (req, res) => {
     try {
@@ -50,12 +63,15 @@ export const ai = onRequest(
 
 export const hwpx = onRequest(
   {
-    ...runtime,
+    ...publicRuntime,
     memory: '2GiB',
+    // 요청마다 변환 프로세스를 띄우므로 동시 처리와 서버 수를 함께 묶는다.
+    concurrency: 4,
+    maxInstances: 3,
   },
   async (req, res) => {
     try {
-      await handleHwpxRequest(req, res);
+      await handleLimitedHwpx(req, res);
     } catch (error) {
       console.error('[hwpx] unhandled', error instanceof Error ? error.message : error);
       sendError(res, error);

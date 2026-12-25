@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /**
- * 실제 OpenCode/DeepSeek 원격 AI 품질 점검.
+ * 실제 Gemini 3.5 Flash Lite 원격 AI 품질 점검 (BYOK).
  *
  * 사용:
- *   OPENCODE_API_KEY=... npm run dev
- *   node scripts/eval-real-ai.mjs
+ *   npm run dev
+ *   GEMINI_API_KEY=... node scripts/eval-real-ai.mjs
  *
  * 서버의 /api/ai 를 통해 4개 작업을 실행하고, 결정 가능한 기준만 검사한다.
- * 키는 서버에서만 읽고 이 스크립트는 키를 읽거나 출력하지 않는다.
+ * 키는 이 스크립트가 환경 변수에서 읽어 요청 헤더로만 전달하며 저장하거나 출력하지 않는다.
  */
 
 const BASE_URL = (process.env.AI_EVAL_BASE_URL ?? 'http://127.0.0.1:5173').replace(/\/+$/, '');
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY?.trim() ?? '';
 
 const FIELD_TRIP_EVIDENCE = [
   {
@@ -183,8 +184,12 @@ function evaluate(id, data) {
 async function main() {
   const statusResponse = await fetch(`${BASE_URL}/api/ai`, { headers: { Accept: 'application/json' } });
   const status = await statusResponse.json();
-  if (!status.configured) {
-    console.error('원격 AI가 설정되지 않았습니다. OPENCODE_API_KEY를 서버 환경에 설정해 주세요.');
+  if (!status.available) {
+    console.error('원격 AI가 비활성화되어 있습니다. 서버의 AI_LOCAL_ONLY 설정을 확인해 주세요.');
+    process.exit(2);
+  }
+  if (!GEMINI_API_KEY) {
+    console.error('GEMINI_API_KEY 환경 변수에 Gemini API 키를 넣어 주세요.');
     process.exit(2);
   }
   const filter = process.argv[2];
@@ -195,14 +200,14 @@ async function main() {
     console.error(`점검 대상을 찾지 못했습니다: ${filter}`);
     process.exit(2);
   }
-  console.log(`원격 AI 품질 점검 · ${status.model} · ${BASE_URL} · ${cases.length}개`);
+  console.log(`원격 AI 품질 점검 · ${status.model} · Gemini BYOK · ${BASE_URL} · ${cases.length}개`);
 
   const results = [];
   for (const testCase of cases) {
     const started = Date.now();
     const response = await fetch(`${BASE_URL}/api/ai`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-byok-gemini-key': GEMINI_API_KEY },
       body: JSON.stringify({ task: testCase.task, input: testCase.input }),
     });
     const payload = await response.json();

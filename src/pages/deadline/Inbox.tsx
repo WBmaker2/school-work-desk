@@ -35,7 +35,7 @@ import {
 } from '../../components/ui';
 import { assessSensitivity, maskText } from '../../lib/sensitivity';
 import { extractNoticeLocal, estimateNoticeTokens } from '../../lib/ai/localNotice';
-import { extractNoticeRemote, getAiStatus, RemoteAiError } from '../../lib/ai/remote';
+import { extractNoticeRemote, getAiStatus, remoteFailureNotice, RemoteAiError } from '../../lib/ai/remote';
 import { addDaysISO, extractDateCandidates, formatKoreanDate, formatShortKorean, formatTime, todayISO } from '../../lib/dates';
 import { QualityFeedbackBox } from '../../components/QualityFeedbackBox';
 import { extractTextFromFile } from '../../lib/pdf';
@@ -181,8 +181,7 @@ export default function Inbox() {
           fallbackUsed = true;
           showToast({
             tone: 'warn',
-            title: '원격 AI가 잠시 불안정합니다',
-            message: '로컬 엔진으로 공지를 다시 읽었습니다.',
+            ...remoteFailureNotice(remoteError, '로컬 엔진으로 공지를 다시 읽었습니다.'),
           });
         }
       }

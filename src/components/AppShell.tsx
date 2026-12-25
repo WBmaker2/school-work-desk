@@ -5,24 +5,23 @@ import {
   CloudOff,
   FileText,
   History,
+  KeyRound,
   LayoutDashboard,
-  LogOut,
   Menu,
   Plus,
   Scale,
   Settings as SettingsIcon,
-  ShieldCheck,
   Sparkles,
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { formatKoreanDate, isWithinWeek, todayISO, weekStartOfWeek } from '../lib/dates';
 import { useAiStatus } from '../lib/ai/useAiStatus';
 import { REPO_URL, STATIC_DEMO } from '../lib/deployment';
-import { signOutFirebase } from '../lib/firebaseAuth';
 import { useAppStore } from '../store/useAppStore';
+import { GeminiKeyDialog } from './GeminiKeyDialog';
 import { UpdateLogModal } from './UpdateLogModal';
 import { Badge, IconButton, ToastViewport } from './ui';
 
@@ -65,7 +64,6 @@ const PAGE_LABELS: Record<string, string> = {
   '/deadline/calendar': '주간 캘린더',
   '/deadline/briefing': '주간 브리핑',
   '/settings': '설정',
-  '/admin/users': '사용자 관리',
 };
 
 function roomFromPath(path: string): 'dashboard' | 'doc' | 'policy' | 'deadline' | 'settings' {
@@ -85,23 +83,21 @@ function breadcrumbFor(path: string): { room: string; page: string } {
   if (path.startsWith('/doc')) return { room: '문서실', page: PAGE_LABELS[path] ?? '문서실' };
   if (path.startsWith('/policy')) return { room: '규정 레이더', page: PAGE_LABELS[path] ?? '규정 레이더' };
   if (path.startsWith('/deadline')) return { room: '마감 레이더', page: PAGE_LABELS[path] ?? '마감 레이더' };
-  if (path.startsWith('/admin')) return { room: '마스터 관리자', page: '사용자 관리' };
   if (path.startsWith('/settings')) return { room: '설정', page: '설정·감사' };
   return { room: '학교 업무 데스크', page: '대시보드' };
 }
 
 export function AppShell() {
   const location = useLocation();
-  const navigate = useNavigate();
   const session = useAppStore((state) => state.session);
   const school = useAppStore((state) => state.school);
   const tasks = useAppStore((state) => state.tasks);
   const settings = useAppStore((state) => state.settings);
   const aiStatus = useAiStatus();
   const remoteActive = (settings.aiProvider ?? 'auto') !== 'local' && aiStatus.configured;
-  const signOut = useAppStore((state) => state.signOut);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
+  const [keyOpen, setKeyOpen] = useState(false);
   const room = roomFromPath(location.pathname);
   const breadcrumb = breadcrumbFor(location.pathname);
   const pendingThisWeek = tasks.filter(
@@ -120,12 +116,6 @@ export function AppShell() {
     const isEditor = /^\/doc\/[^/]+$/.test(location.pathname) && location.pathname !== '/doc/new';
     if (!isEditor) document.title = `${breadcrumb.page} · 학교 업무 데스크`;
   }, [breadcrumb.page, location.pathname]);
-
-  const handleLogout = () => {
-    void signOutFirebase().catch(() => undefined);
-    signOut();
-    navigate('/login');
-  };
 
   return (
     <div className={cn('app-shell', `room-${room}`)} data-room={room}>
@@ -206,6 +196,10 @@ export function AppShell() {
             <History aria-hidden />
             <span>업데이트 내역</span>
           </button>
+          <button type="button" className="sidebar-link" onClick={() => setKeyOpen(true)}>
+            <KeyRound aria-hidden />
+            <span>제미나이 API key 입력</span>
+          </button>
           <NavLink to="/settings" className={({ isActive }) => cn('sidebar-link', isActive && 'is-active')}>
             <SettingsIcon aria-hidden />
             <span>설정·감사</span>
@@ -216,25 +210,15 @@ export function AppShell() {
               <span>품질·피드백</span>
             </NavLink>
           )}
-          {session?.isMaster && (
-            <NavLink to="/admin/users" className={({ isActive }) => cn('sidebar-link', isActive && 'is-active')}>
-              <ShieldCheck aria-hidden />
-              <span>사용자 관리</span>
-            </NavLink>
-          )}
           <div className="user-card">
             <div className="avatar" aria-hidden>{session?.name.slice(0, 1)}</div>
             <div className="user-meta">
               <strong>{session?.name}</strong>
               <span>
-                {session?.isMaster
-                  ? '마스터 관리자'
-                  : `${session?.role === 'admin' ? '관리자' : session?.role === 'staff' ? '부장·행정' : '교사'} · 로그인`}
+                {session?.role === 'admin' ? '관리자' : session?.role === 'staff' ? '부장·행정' : '교사'}
+                {aiStatus.keyPresent ? ' · Gemini 키 연결됨' : ' · 로컬 모드'}
               </span>
             </div>
-            <IconButton label="로그아웃" onClick={handleLogout}>
-              <LogOut />
-            </IconButton>
           </div>
         </div>
       </aside>
@@ -255,8 +239,12 @@ export function AppShell() {
           </div>
           <div className="topbar-right">
             <span className="today-label">{formatKoreanDate(todayISO(), { withWeekday: true })}</span>
-            <Badge tone={remoteActive ? 'navy' : 'teal'} className="ai-mode-badge" title={remoteActive ? aiStatus.model : '로컬 규칙 엔진'}>
-              <span className="status-dot" aria-hidden /> AI 초안 · {remoteActive ? 'DeepSeek' : '로컬 모드'}
+            <Badge
+              tone={remoteActive ? 'navy' : 'teal'}
+              className="ai-mode-badge"
+              title={remoteActive ? `${aiStatus.model} · 내 Gemini API 키` : '로컬 규칙 엔진 · 설정에서 Gemini API 키를 연결할 수 있습니다'}
+            >
+              <span className="status-dot" aria-hidden /> AI 초안 · {remoteActive ? 'Gemini' : '로컬 모드'}
             </Badge>
             <Link to="/doc/new" className="btn btn-secondary btn-sm topbar-new">
               <Plus aria-hidden />
@@ -282,6 +270,7 @@ export function AppShell() {
       </div>
 
       <UpdateLogModal open={updateOpen} onClose={() => setUpdateOpen(false)} />
+      <GeminiKeyDialog open={keyOpen} onClose={() => setKeyOpen(false)} onConnected={() => setKeyOpen(false)} />
       <ToastViewport />
     </div>
   );

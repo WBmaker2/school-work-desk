@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * OpenAI 호환 모의 AI 서버.
- * 실제 OpenCode 키 없이 원격 AI 경로(요청 → 서버 검증 → UI)를 검증할 때만 사용한다.
+ * Gemini 형식 모의 AI 서버.
+ * 실제 Gemini API 키 없이 BYOK 경로(요청 → 서버 검증 → UI)를 검증할 때만 사용한다.
  */
 import http from 'node:http';
 
 const PORT = Number(process.env.MOCK_AI_PORT ?? 9099);
+const MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
 
 function json(res, status, payload) {
   const body = JSON.stringify(payload);
@@ -14,6 +15,27 @@ function json(res, status, payload) {
     'Content-Length': Buffer.byteLength(body),
   });
   res.end(body);
+}
+
+function readApiKey(req) {
+  const raw = req.headers['x-goog-api-key'];
+  return typeof raw === 'string' ? raw.trim() : '';
+}
+
+function keyError(res, key) {
+  if (!key) {
+    json(res, 403, {
+      error: { code: 403, message: 'API key not valid. Please pass a valid API key.', status: 'PERMISSION_DENIED' },
+    });
+    return true;
+  }
+  if (/invalid/i.test(key)) {
+    json(res, 400, {
+      error: { code: 400, message: 'API key not valid. Please pass a valid API key.', status: 'INVALID_ARGUMENT' },
+    });
+    return true;
+  }
+  return false;
 }
 
 function extractInput(userContent) {
@@ -143,21 +165,45 @@ function briefingResponse(input) {
   };
 }
 
+function partsText(parts) {
+  return Array.isArray(parts)
+    ? parts.map((part) => (typeof part?.text === 'string' ? part.text : '')).join('\n')
+    : '';
+}
+
 const server = http.createServer(async (req, res) => {
-  if (req.method !== 'POST' || !req.url?.endsWith('/chat/completions')) {
-    return json(res, 404, { error: { message: 'Not found' } });
+  const key = readApiKey(req);
+  if (keyError(res, key)) return;
+
+  const pathname = (req.url ?? '').split('?')[0];
+
+  if (req.method === 'GET' && /\/models\/[^/]+$/.test(pathname)) {
+    const model = decodeURIComponent(pathname.split('/').pop() ?? MODEL);
+    return json(res, 200, {
+      name: `models/${model}`,
+      displayName: 'Gemini 3.5 Flash-Lite (mock)',
+      supportedGenerationMethods: ['generateContent'],
+    });
   }
+
+  const generateMatch = pathname.match(/\/models\/([^/:]+):generateContent$/);
+  if (req.method !== 'POST' || !generateMatch) {
+    return json(res, 404, { error: { code: 404, message: 'Not found', status: 'NOT_FOUND' } });
+  }
+
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   let body;
   try {
     body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch {
-    return json(res, 400, { error: { message: 'Bad JSON' } });
+    return json(res, 400, { error: { code: 400, message: 'Bad JSON', status: 'INVALID_ARGUMENT' } });
   }
-  const messages = Array.isArray(body.messages) ? body.messages : [];
-  const system = messages.find((message) => message.role === 'system')?.content ?? '';
-  const user = messages.find((message) => message.role === 'user')?.content ?? '';
+
+  const system = partsText(body.systemInstruction?.parts);
+  const contents = Array.isArray(body.contents) ? body.contents : [];
+  const firstUser = contents.find((content) => content?.role !== 'model') ?? contents[0];
+  const user = partsText(firstUser?.parts);
   const task = String(system).match(/\[TASK:([a-zA-Z]+)\]/)?.[1] ?? '';
   const input = extractInput(user);
   let data;
@@ -170,16 +216,24 @@ const server = http.createServer(async (req, res) => {
   const tokensIn = Math.max(1, Math.round((String(system).length + String(user).length) / 4));
   const content = JSON.stringify(data);
   const tokensOut = Math.max(1, Math.round(content.length / 4));
+  const model = decodeURIComponent(generateMatch[1]);
   console.log(`[mock-ai] ${task || 'unknown'} in=${tokensIn} out=${tokensOut}`);
   return json(res, 200, {
-    id: `mock-${Date.now()}`,
-    object: 'chat.completion',
-    model: body.model ?? 'deepseek-v4.1-flash',
-    choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }],
-    usage: { prompt_tokens: tokensIn, completion_tokens: tokensOut, total_tokens: tokensIn + tokensOut },
+    candidates: [
+      {
+        content: { role: 'model', parts: [{ text: content }] },
+        finishReason: 'STOP',
+      },
+    ],
+    usageMetadata: {
+      promptTokenCount: tokensIn,
+      candidatesTokenCount: tokensOut,
+      totalTokenCount: tokensIn + tokensOut,
+    },
+    modelVersion: model,
   });
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`모의 AI 서버: http://127.0.0.1:${PORT}/v1`);
+  console.log(`모의 Gemini AI 서버: http://127.0.0.1:${PORT}/v1beta`);
 });

@@ -1,5 +1,7 @@
 # 실제 AI 연결 계층 구현 계획
 
+> 2026-12-20 전환 메모: 공용 OpenCode/DeepSeek 키 연결은 제거하고, 사용자별 Gemini API 키를 연결하는 BYOK 방식(`gemini-3.5-flash-lite`)으로 바꿨습니다. 최신 구조와 실행 방법은 `README.md`와 `docs/DESIGN.md`를 기준으로 합니다. 아래 내용은 전환 전 구현 기록입니다.
+
 | 항목 | 내용 |
 |---|---|
 | 문서 버전 | 1.0 |

@@ -1,56 +1,28 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useAppStore } from '../store/useAppStore';
+import { createLocalSession, LOCAL_SESSION_UID, useAppStore } from '../store/useAppStore';
 import { resetStoreWithSeed } from '../test/session';
-import type { ManagedUser } from '../types';
 
-function profile(overrides: Partial<ManagedUser> = {}): ManagedUser {
-  return {
-    id: 'new-teacher@school.kr',
-    email: 'new-teacher@school.kr',
-    displayName: '새 선생님',
-    role: 'teacher',
-    department: '3학년',
-    active: true,
-    isMaster: false,
-    uid: 'google-uid-1',
-    createdAt: '2026-12-06T00:00:00.000Z',
-    updatedAt: '2026-12-06T00:00:00.000Z',
-    ...overrides,
-  };
-}
-
-describe('google auth session', () => {
+describe('local session and workspace', () => {
   beforeEach(() => {
     resetStoreWithSeed();
   });
 
-  it('creates a member and a non-demo session from a Google profile', () => {
-    useAppStore.getState().setAuthSession(profile());
-    const state = useAppStore.getState();
-    expect(state.session?.email).toBe('new-teacher@school.kr');
-    expect(state.session?.demo).toBe(false);
-    expect(state.session?.isMaster).toBe(false);
-    expect(state.members.some((member) => member.email === 'new-teacher@school.kr')).toBe(true);
+  it('creates a default local admin session without any login', () => {
+    const session = createLocalSession();
+    expect(session.uid).toBe(LOCAL_SESSION_UID);
+    expect(session.role).toBe('admin');
+    expect(session.demo).toBe(false);
   });
 
-  it('marks the master account and promotes it to the admin role', () => {
-    useAppStore.getState().setAuthSession(
-      profile({
-        email: 'master@example.com',
-        id: 'master@example.com',
-        displayName: '마스터 관리자',
-        role: 'admin',
-        department: '관리자',
-        isMaster: true,
-      }),
-    );
-    const state = useAppStore.getState();
-    expect(state.session?.isMaster).toBe(true);
-    expect(state.session?.role).toBe('admin');
-    expect(state.session?.demo).toBe(false);
+  it('restores a local session when the persisted session is missing', () => {
+    expect(useAppStore.getState().session).toBeNull();
+    useAppStore.getState().ensureLocalSession();
+    const session = useAppStore.getState().session;
+    expect(session?.uid).toBe(LOCAL_SESSION_UID);
+    expect(session?.role).toBe('admin');
   });
 
-  it('applies the Firestore workspace school when the user has no affiliation', () => {
+  it('applies the workspace school when the user has no affiliation', () => {
     const before = useAppStore.getState().school;
     useAppStore.getState().setSchoolContext({
       workspace: { name: '새학교초등학교', district: '새교육지원청' },
@@ -92,9 +64,10 @@ describe('google auth session', () => {
     expect(useAppStore.getState().school.district).toBe('기본교육청');
   });
 
-  it('resets to an empty workspace with only generic templates', () => {
+  it('resets to an empty workspace with only generic templates and keeps a local session', () => {
     useAppStore.getState().resetWorkspace();
     const state = useAppStore.getState();
+    expect(state.session?.uid).toBe(LOCAL_SESSION_UID);
     expect(state.members).toHaveLength(0);
     expect(state.drafts).toHaveLength(0);
     expect(state.sources).toHaveLength(0);
@@ -103,19 +76,5 @@ describe('google auth session', () => {
     expect(state.tasks).toHaveLength(0);
     expect(state.templates.length).toBeGreaterThan(0);
     expect(state.school.name).toBe('우리 학교');
-  });
-
-  it('clears the session and returns to the workspace school on sign-out', () => {
-    useAppStore.getState().setSchoolContext({
-      workspace: { name: '기본학교', district: '기본교육청' },
-      mine: { schoolName: '내학교', district: '내교육청' },
-    });
-    useAppStore.getState().setAuthSession(profile());
-    useAppStore.getState().signOut();
-    const state = useAppStore.getState();
-    expect(state.session).toBeNull();
-    expect(state.affiliation).toEqual({ schoolName: '', district: '' });
-    expect(state.school.name).toBe('기본학교');
-    expect(state.school.district).toBe('기본교육청');
   });
 });

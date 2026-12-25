@@ -8,8 +8,10 @@ import type {
   SourceDocument,
 } from '../../types';
 import { searchChunks } from './localPolicy';
+import { getGeminiKey, subscribeGeminiKey } from './byok';
 import { uid, truncate } from '../utils';
 import { STATIC_DEMO } from '../deployment';
+import { useAppStore } from '../../store/useAppStore';
 
 export type AiTask = 'docGenerate' | 'policyAsk' | 'noticeExtract' | 'briefingGenerate';
 
@@ -18,6 +20,10 @@ export interface AiStatus {
   mode: 'remote' | 'local';
   model: string;
   tasks: string[];
+  provider?: string;
+  requiresUserKey?: boolean;
+  keyPresent?: boolean;
+  serverAvailable?: boolean;
 }
 
 export interface AiUsage {
@@ -59,17 +65,60 @@ const LOCAL_STATUS: AiStatus = {
   mode: 'local',
   model: 'local-rule-v1',
   tasks: [],
+  provider: 'local',
+  requiresUserKey: true,
+  keyPresent: false,
+  serverAvailable: false,
 };
 
+interface ServerAiCapability {
+  available: boolean;
+  provider: string;
+  model: string;
+  requiresUserKey: boolean;
+  tasks: string[];
+}
+
+let capability: ServerAiCapability | null = null;
+let capabilityFailed = false;
+let capabilityPromise: Promise<AiStatus> | null = null;
 let statusCache: AiStatus | null = null;
-let statusPromise: Promise<AiStatus> | null = null;
 const statusListeners = new Set<(status: AiStatus) => void>();
+
+function currentUserUid(): string | null {
+  return useAppStore.getState().session?.uid ?? null;
+}
+
+function buildEffectiveStatus(): AiStatus {
+  if (STATIC_DEMO) return LOCAL_STATUS;
+  const keyPresent = Boolean(getGeminiKey(currentUserUid()));
+  const serverAvailable = Boolean(capability?.available) && !capabilityFailed;
+  const configured = serverAvailable && keyPresent;
+  return {
+    configured,
+    mode: configured ? 'remote' : 'local',
+    model: serverAvailable && capability ? capability.model : 'local-rule-v1',
+    tasks: capability?.tasks ?? [],
+    provider: serverAvailable && capability ? capability.provider : 'local',
+    requiresUserKey: true,
+    keyPresent,
+    serverAvailable,
+  };
+}
 
 function publishStatus(next: AiStatus): AiStatus {
   statusCache = next;
   for (const listener of statusListeners) listener(next);
   return next;
 }
+
+function publishCurrent(): AiStatus {
+  return publishStatus(buildEffectiveStatus());
+}
+
+subscribeGeminiKey(() => {
+  if (statusCache || capability) publishCurrent();
+});
 
 export function subscribeAiStatus(listener: (status: AiStatus) => void): () => void {
   statusListeners.add(listener);
@@ -78,41 +127,110 @@ export function subscribeAiStatus(listener: (status: AiStatus) => void): () => v
 }
 
 export function getCachedAiStatus(): AiStatus {
-  return statusCache ?? LOCAL_STATUS;
+  return statusCache ?? buildEffectiveStatus();
 }
 
 export function markRemoteUnavailable(): void {
-  if (statusCache?.configured) publishStatus({ ...LOCAL_STATUS });
+  capabilityFailed = true;
+  publishCurrent();
 }
 
 export async function getAiStatus(force = false): Promise<AiStatus> {
   if (STATIC_DEMO) return LOCAL_STATUS;
-  if (!force && statusCache) return statusCache;
-  if (!force && statusPromise) return statusPromise;
-  statusPromise = (async () => {
+  if (!force && capability && !capabilityFailed) return publishCurrent();
+  if (!force && capabilityPromise) return capabilityPromise;
+  capabilityPromise = (async () => {
     try {
       const response = await fetch('/api/ai', { headers: { Accept: 'application/json' } });
       if (!response.ok) throw new Error('status unavailable');
-      const payload = (await response.json()) as Partial<AiStatus>;
-      const next: AiStatus = {
-        configured: Boolean(payload.configured),
-        mode: payload.mode === 'remote' ? 'remote' : 'local',
-        model: typeof payload.model === 'string' ? payload.model : 'local-rule-v1',
+      const payload = (await response.json()) as Partial<ServerAiCapability>;
+      capability = {
+        available: Boolean(payload.available),
+        provider: typeof payload.provider === 'string' ? payload.provider : 'gemini',
+        model: typeof payload.model === 'string' ? payload.model : 'gemini-3.5-flash-lite',
+        requiresUserKey: payload.requiresUserKey !== false,
         tasks: Array.isArray(payload.tasks) ? payload.tasks : [],
       };
-      return publishStatus(next);
+      capabilityFailed = false;
+      return publishCurrent();
     } catch {
-      return publishStatus(LOCAL_STATUS);
+      capabilityFailed = true;
+      return publishCurrent();
     } finally {
-      statusPromise = null;
+      capabilityPromise = null;
     }
   })();
-  return statusPromise;
+  return capabilityPromise;
+}
+
+export async function verifyGeminiApiKey(apiKey: string): Promise<{ ok: boolean; model: string }> {
+  if (STATIC_DEMO) {
+    throw new RemoteAiError('AI_STATIC_DEMO', '정적 데모에서는 원격 AI를 사용하지 않습니다.', 0, false);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  let response: Response;
+  try {
+    response = await fetch('/api/ai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-byok-gemini-key': apiKey.trim() },
+      body: JSON.stringify({ task: 'verifyKey' }),
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new RemoteAiError('AI_TIMEOUT', '연결 확인 시간이 초과되었어요.', 504, true);
+    }
+    throw new RemoteAiError('AI_UNAVAILABLE', 'AI 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', 503, true);
+  } finally {
+    clearTimeout(timer);
+  }
+  const payload = (await response.json().catch(() => null)) as
+    | { ok?: boolean; model?: string; error?: { code?: string; message?: string; retryable?: boolean } }
+    | null;
+  if (!response.ok) {
+    const error = payload?.error;
+    throw new RemoteAiError(
+      error?.code ?? 'AI_FAILED',
+      error?.message ?? 'Gemini API 키를 확인하지 못했어요.',
+      response.status,
+      Boolean(error?.retryable),
+    );
+  }
+  return {
+    ok: Boolean(payload?.ok),
+    model: typeof payload?.model === 'string' ? payload.model : 'gemini-3.5-flash-lite',
+  };
+}
+
+export function remoteFailureNotice(
+  error: unknown,
+  fallbackMessage: string,
+): { title: string; message: string } {
+  if (error instanceof RemoteAiError) {
+    if (error.code === 'AI_AUTH' || error.code === 'AI_KEY_REQUIRED' || error.code === 'AI_KEY_INVALID') {
+      return {
+        title: 'Gemini API 키를 확인해 주세요',
+        message: `${error.message} ${fallbackMessage}`,
+      };
+    }
+    if (error.code === 'AI_BUSY' || error.code === 'AI_RATE_LIMIT') {
+      return {
+        title: 'Gemini 요청 한도에 도달했어요',
+        message: `${error.message} ${fallbackMessage}`,
+      };
+    }
+  }
+  return { title: '원격 AI가 잠시 불안정합니다', message: fallbackMessage };
 }
 
 export async function remoteRequest<T>(task: AiTask, input: unknown): Promise<RemoteResult<T>> {
   if (STATIC_DEMO) {
     throw new RemoteAiError('AI_STATIC_DEMO', '정적 데모에서는 원격 AI를 사용하지 않습니다.', 0, false);
+  }
+  const apiKey = getGeminiKey(currentUserUid());
+  if (!apiKey) {
+    throw new RemoteAiError('AI_KEY_REQUIRED', '설정 → AI 사용량에서 Gemini API 키를 먼저 연결해 주세요.', 401, false);
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 130000);
@@ -120,7 +238,10 @@ export async function remoteRequest<T>(task: AiTask, input: unknown): Promise<Re
   try {
     response = await fetch('/api/ai', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-byok-gemini-key': apiKey,
+      },
       body: JSON.stringify({ task, input }),
       signal: controller.signal,
     });
@@ -136,7 +257,7 @@ export async function remoteRequest<T>(task: AiTask, input: unknown): Promise<Re
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
     const error = (payload as { error?: { code?: string; message?: string; retryable?: boolean } } | null)?.error;
-    if (response.status === 503 || response.status === 401 || error?.code === 'AI_AUTH') {
+    if (response.status === 503 || error?.code === 'AI_UNAVAILABLE') {
       markRemoteUnavailable();
     }
     throw new RemoteAiError(
@@ -157,7 +278,7 @@ export async function remoteRequest<T>(task: AiTask, input: unknown): Promise<Re
       tokensOut: Number(result.usage?.tokensOut ?? 0),
     },
     model: typeof result.model === 'string' ? result.model : 'unknown',
-    provider: typeof result.provider === 'string' ? result.provider : 'opencode',
+    provider: typeof result.provider === 'string' ? result.provider : 'gemini',
   };
 }
 

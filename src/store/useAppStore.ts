@@ -14,7 +14,6 @@ import type {
   FormatCheck,
   GeneratedDraft,
   HwpxFormTemplate,
-  ManagedUser,
   Member,
   QualityFeedback,
   Notice,
@@ -67,8 +66,7 @@ interface AppState extends SeedData {
   lastBriefingAt: string | null;
   affiliation: SchoolAffiliation;
   workspaceSchool: Pick<School, 'name' | 'district'>;
-  setAuthSession: (profile: ManagedUser) => void;
-  signOut: () => void;
+  ensureLocalSession: () => void;
   createDraft: (input: CreateDraftInput) => string;
   updateDraft: (id: string, patch: Partial<DocumentDraft>) => void;
   deleteDraft: (id: string) => void;
@@ -163,6 +161,18 @@ function makeToast(tone: Toast['tone'], title: string, message?: string): Toast 
 
 const initial = buildInitialData();
 
+export const LOCAL_SESSION_UID = 'local-user';
+
+export function createLocalSession(): Session {
+  return {
+    uid: LOCAL_SESSION_UID,
+    name: '교무실',
+    role: 'admin',
+    signedInAt: nowISO(),
+    demo: false,
+  };
+}
+
 function makeSnapshot(input: {
   authorUid: string;
   source: DraftSnapshotSource;
@@ -186,53 +196,14 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       ...initial,
-      session: null,
+      session: createLocalSession(),
       toasts: [],
       lastBriefingAt: null,
       affiliation: { schoolName: '', district: '' },
       workspaceSchool: { name: initial.school.name, district: initial.school.district },
 
-      setAuthSession: (profile) => {
-        const state = get();
-        const memberUid = profile.uid ?? `google-${profile.email}`;
-        const existing = state.members.find(
-          (member) => member.uid === memberUid || (member.email && member.email.toLowerCase() === profile.email.toLowerCase()),
-        );
-        const member: Member = {
-          uid: existing?.uid ?? memberUid,
-          schoolId: DEFAULT_SCHOOL_ID,
-          role: profile.role,
-          displayName: profile.displayName,
-          department: profile.department || (profile.role === 'admin' ? '관리자' : profile.role === 'staff' ? '교무행정실' : '교사'),
-          email: profile.email,
-          createdAt: existing?.createdAt ?? nowISO(),
-        };
-        set({
-          members: existing
-            ? state.members.map((item) => (item.uid === existing.uid ? member : item))
-            : [member, ...state.members],
-          session: {
-            uid: member.uid,
-            name: profile.displayName,
-            role: profile.role,
-            signedInAt: nowISO(),
-            demo: false,
-            email: profile.email,
-            isMaster: profile.isMaster,
-          },
-        });
-      },
-
-      signOut: () => {
-        const state = get();
-        if (state.session) {
-          get().addAudit({ action: 'logout', targetType: 'session' });
-        }
-        set({
-          session: null,
-          affiliation: { schoolName: '', district: '' },
-          school: { ...state.school, ...state.workspaceSchool },
-        });
+      ensureLocalSession: () => {
+        if (!get().session) set({ session: createLocalSession() });
       },
 
       createDraft: ({ template, generated, memo, masked, sensitivity, manual }) => {
@@ -969,7 +940,7 @@ export const useAppStore = create<AppState>()(
         const fresh = buildInitialData();
         set({
           ...fresh,
-          session: null,
+          session: createLocalSession(),
           toasts: [],
           lastBriefingAt: null,
           affiliation: { schoolName: '', district: '' },
@@ -1004,8 +975,7 @@ export const useAppStore = create<AppState>()(
       partialize: (state) => {
         const {
           toasts,
-          setAuthSession,
-          signOut,
+          ensureLocalSession,
           createDraft,
           updateDraft,
           deleteDraft,
@@ -1062,10 +1032,11 @@ export const useAppStore = create<AppState>()(
           merged.affiliation = { schoolName: '', district: '' };
         }
         if (merged.session?.demo) {
-          merged.session = null;
           merged.affiliation = { schoolName: '', district: '' };
+          merged.session = createLocalSession();
         }
         if (!merged.session) {
+          merged.session = createLocalSession();
           merged.school = { ...merged.school, ...merged.workspaceSchool };
         }
         return merged;

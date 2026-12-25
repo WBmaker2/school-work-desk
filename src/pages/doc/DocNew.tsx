@@ -32,7 +32,7 @@ import {
 import { DOC_TYPE_META, SENSITIVITY_META } from '../../lib/constants';
 import { assessSensitivity, canSendToAi, maskText } from '../../lib/sensitivity';
 import { estimateDraftTokens, generateLocalDraft } from '../../lib/ai/localDraft';
-import { buildEvidence, generateDraftRemote, getAiStatus, RemoteAiError } from '../../lib/ai/remote';
+import { buildEvidence, generateDraftRemote, getAiStatus, remoteFailureNotice, RemoteAiError } from '../../lib/ai/remote';
 import { sumBudget, budgetSummaryLine } from '../../lib/budget';
 import { formatWon, todayISO } from '../../lib/dates';
 import { renderMarkdown } from '../../lib/markdown';
@@ -240,8 +240,7 @@ export default function DocNew() {
           fallbackUsed = true;
           showToast({
             tone: 'warn',
-            title: '원격 AI가 잠시 불안정합니다',
-            message: '로컬 엔진으로 초안을 만들었습니다. 초안은 그대로 확인할 수 있습니다.',
+            ...remoteFailureNotice(remoteError, '로컬 엔진으로 초안을 만들었습니다. 초안은 그대로 확인할 수 있습니다.'),
           });
         }
       }

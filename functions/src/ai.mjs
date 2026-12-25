@@ -1,12 +1,13 @@
-import { createHash } from 'node:crypto';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
 dotenv.config({ path: '.env.local', quiet: true });
 dotenv.config({ quiet: true });
 
-const DEFAULT_BASE_URL = 'https://opencode.ai/inference/go/v1';
-const DEFAULT_MODEL = 'deepseek-v4.1-flash';
+const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const PROVIDER = 'gemini';
+const BYOK_HEADER = 'x-byok-gemini-key';
 const MAX_BODY_BYTES = 600 * 1024;
 const MAX_EVIDENCE = 8;
 const RATE_LIMIT_PER_MINUTE = 30;
@@ -55,11 +56,23 @@ function sendJson(res, status, payload) {
 }
 
 function config() {
-  const apiKey = process.env.OPENCODE_API_KEY?.trim() ?? '';
-  const baseUrl = (process.env.OPENCODE_BASE_URL?.trim() || DEFAULT_BASE_URL).replace(/\/+$/, '');
-  const model = process.env.OPENCODE_MODEL?.trim() || DEFAULT_MODEL;
+  const baseUrl = (process.env.GEMINI_API_BASE_URL?.trim() || DEFAULT_BASE_URL).replace(/\/+$/, '');
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
   const localOnly = process.env.AI_LOCAL_ONLY === '1';
-  return { apiKey, baseUrl, model, localOnly, configured: Boolean(apiKey) && !localOnly };
+  return { baseUrl, model, localOnly, available: !localOnly };
+}
+
+function readUserApiKey(req) {
+  const raw = req.headers?.[BYOK_HEADER];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const key = typeof value === 'string' ? value.trim() : '';
+  if (!key) {
+    throw new AiError('AI_KEY_REQUIRED', '설정 → AI 사용량에서 Gemini API 키를 먼저 연결해 주세요.', 401, false);
+  }
+  if (key.length < 20 || key.length > 300 || /[\s\u0000-\u001f\u007f]/.test(key)) {
+    throw new AiError('AI_KEY_INVALID', 'Gemini API 키 형식이 올바르지 않습니다. 설정에서 키를 다시 확인해 주세요.', 400, false);
+  }
+  return key;
 }
 
 function preloadedBody(req) {
@@ -642,84 +655,148 @@ function parseJsonText(content) {
   }
 }
 
-function providerHeaders(configValue, body) {
-  const session = createHash('sha256')
-    .update(`${configValue.model}:${JSON.stringify(body.messages)}`)
-    .digest('hex')
-    .slice(0, 32);
-  return {
-    Authorization: `Bearer ${configValue.apiKey}`,
-    'Content-Type': 'application/json',
-    'User-Agent': 'school-work-desk/0.1 (+https://github.com/WBmaker2/school-work-desk)',
-    'x-opencode-session': `school-work-desk-${session}`,
-  };
-}
-
-async function fetchProvider(messages, options, configValue) {
+async function callGemini(payload, options, configValue, apiKey) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs);
-  const body = {
-    model: configValue.model,
-    messages,
-    temperature: options.temperature,
-    max_tokens: options.maxTokens,
-    stream: false,
-    response_format: { type: 'json_object' },
-  };
-  const headers = providerHeaders(configValue, body);
-  let response;
   try {
-    response = await fetch(`${configValue.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+    return await fetch(
+      `${configValue.baseUrl}/models/${encodeURIComponent(configValue.model)}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      },
+    );
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
       throw new AiError('AI_TIMEOUT', '문서를 읽는 데 시간이 걸리고 있어요.', 504, true);
     }
-    throw new AiError('AI_UNAVAILABLE', 'AI 데스크가 잠깐 쉬고 있어요.', 503, true);
+    throw new AiError('AI_UNAVAILABLE', 'Gemini에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', 503, true);
   } finally {
     clearTimeout(timer);
   }
+}
 
-  if (response.status === 401 || response.status === 403) {
-    throw new AiError('AI_AUTH', 'AI 데스크가 잠깐 쉬고 있어요.', 503, true);
+function isGeminiKeyError(status, text) {
+  if (status === 401 || status === 403) return true;
+  return status === 400 && /API_KEY_INVALID|API key not valid|API key expired|PERMISSION_DENIED|UNAUTHENTICATED/i.test(text);
+}
+
+function providerErrorFor(status, text) {
+  if (isGeminiKeyError(status, text)) {
+    return new AiError(
+      'AI_AUTH',
+      'Gemini API 키가 올바르지 않거나 권한이 없어요. 설정에서 키를 다시 확인해 주세요.',
+      401,
+      false,
+    );
   }
-  if (response.status === 429) {
-    throw new AiError('AI_BUSY', '요청이 몰려서 잠깐 기다려야 해요.', 429, true);
+  if (status === 429) {
+    return new AiError('AI_BUSY', 'Gemini 요청 한도에 도달했어요. 잠시 후 다시 시도해 주세요.', 429, true);
   }
+  return new AiError('AI_UNAVAILABLE', 'Gemini가 잠시 응답하지 않아요. 잠시 후 다시 시도해 주세요.', 503, true);
+}
+
+async function verifyGeminiKey(apiKey, configValue) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  let response;
+  try {
+    response = await fetch(`${configValue.baseUrl}/models/${encodeURIComponent(configValue.model)}`, {
+      method: 'GET',
+      headers: { 'x-goog-api-key': apiKey },
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new AiError('AI_TIMEOUT', '연결 확인 시간이 초과되었어요.', 504, true);
+    }
+    throw new AiError('AI_UNAVAILABLE', 'Gemini에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', 503, true);
+  } finally {
+    clearTimeout(timer);
+  }
+  if (response.ok) return { ok: true, model: configValue.model };
+  const text = await response.text().catch(() => '');
+  if (response.status === 404) {
+    throw new AiError(
+      'AI_MODEL_UNAVAILABLE',
+      `이 Gemini API 키로 ${configValue.model} 모델을 사용할 수 없어요.`,
+      400,
+      false,
+    );
+  }
+  throw providerErrorFor(response.status, text);
+}
+
+async function fetchProvider(messages, options, configValue, apiKey) {
+  const systemText = messages
+    .filter((message) => message.role === 'system')
+    .map((message) => message.content)
+    .join('\n\n');
+  const contents = messages
+    .filter((message) => message.role !== 'system')
+    .map((message) => ({
+      role: message.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: message.content }],
+    }));
+  const payload = {
+    ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
+    contents,
+    generationConfig: {
+      temperature: options.temperature,
+      maxOutputTokens: options.maxTokens,
+      responseMimeType: 'application/json',
+    },
+  };
+  let response = await callGemini(payload, options, configValue, apiKey);
   if (!response.ok) {
     const text = await response.text().catch(() => '');
-    if (response.status === 400 && text.includes('response_format')) {
-      const retryBody = { ...body };
-      delete retryBody.response_format;
-      const retry = await fetch(`${configValue.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(retryBody),
-        signal: AbortSignal.timeout(options.timeoutMs),
-      });
-      if (!retry.ok) throw new AiError('AI_UNAVAILABLE', 'AI 데스크가 잠깐 쉬고 있어요.', 503, true);
+    if (response.status === 400 && /responseMimeType|response_mime_type|response_format/i.test(text)) {
+      const retryPayload = {
+        ...payload,
+        generationConfig: { ...payload.generationConfig },
+      };
+      delete retryPayload.generationConfig.responseMimeType;
+      const retry = await callGemini(retryPayload, options, configValue, apiKey);
+      if (!retry.ok) {
+        const retryText = await retry.text().catch(() => '');
+        throw providerErrorFor(retry.status, retryText);
+      }
       return parseProviderResponse(await retry.json());
     }
-    throw new AiError('AI_UNAVAILABLE', 'AI 데스크가 잠깐 쉬고 있어요.', 503, true);
+    throw providerErrorFor(response.status, text);
   }
   return parseProviderResponse(await response.json());
 }
 
 function parseProviderResponse(json) {
-  const content = json?.choices?.[0]?.message?.content;
-  if (typeof content !== 'string' || !content.trim()) {
-    throw new AiError('AI_BAD_JSON', '초안을 정리하다가 놓쳤어요.', 502, true);
+  const candidate = json?.candidates?.[0];
+  const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
+  const content = parts
+    .filter((part) => !part?.thought)
+    .map((part) => (typeof part?.text === 'string' ? part.text : ''))
+    .join('');
+  if (!content.trim()) {
+    const blocked = Boolean(json?.promptFeedback?.blockReason) || candidate?.finishReason === 'SAFETY';
+    throw new AiError(
+      'AI_BAD_JSON',
+      blocked ? 'AI가 이 내용을 처리할 수 없다고 응답했어요.' : '초안을 정리하다가 놓쳤어요.',
+      502,
+      true,
+    );
   }
+  const rawFinish = candidate?.finishReason ?? 'unknown';
+  const usage = json?.usageMetadata ?? {};
   return {
     content,
-    finishReason: json?.choices?.[0]?.finish_reason ?? 'unknown',
+    finishReason: rawFinish === 'MAX_TOKENS' ? 'length' : rawFinish,
     usage: {
-      tokensIn: Number(json?.usage?.prompt_tokens ?? 0),
-      tokensOut: Number(json?.usage?.completion_tokens ?? 0),
+      tokensIn: Number(usage.promptTokenCount ?? 0),
+      tokensOut: Number(usage.candidatesTokenCount ?? 0) + Number(usage.thoughtsTokenCount ?? 0),
     },
   };
 }
@@ -735,10 +812,13 @@ function logSchemaFailure(task, attempt, call, validated) {
   );
 }
 
-async function requestStructured(task, input, schema, promptInput) {
+async function requestStructured(task, input, schema, promptInput, apiKey) {
   const configValue = config();
-  if (!configValue.configured) {
+  if (!configValue.available) {
     throw new AiError('AI_UNAVAILABLE', 'AI 데스크가 잠깐 쉬고 있어요.', 503, true);
+  }
+  if (!apiKey) {
+    throw new AiError('AI_KEY_REQUIRED', '설정 → AI 사용량에서 Gemini API 키를 먼저 연결해 주세요.', 401, false);
   }
   const options = TASKS[task];
   const messages = [
@@ -748,11 +828,11 @@ async function requestStructured(task, input, schema, promptInput) {
   let usage = { tokensIn: 0, tokensOut: 0 };
   let call;
   try {
-    call = await fetchProvider(messages, options, configValue);
+    call = await fetchProvider(messages, options, configValue, apiKey);
   } catch (error) {
     if (error instanceof AiError && error.code === 'AI_BUSY') {
       await new Promise((resolve) => setTimeout(resolve, 2000));
-      call = await fetchProvider(messages, options, configValue);
+      call = await fetchProvider(messages, options, configValue, apiKey);
     } else {
       throw error;
     }
@@ -774,7 +854,7 @@ async function requestStructured(task, input, schema, promptInput) {
         content: '위 응답은 지정한 JSON 스키마에 맞지 않습니다. 설명·코드펜스 없이 스키마에 맞는 JSON 객체 하나만 다시 출력하세요.',
       },
     ];
-    const repair = await fetchProvider(repairMessages, { ...options, temperature: 0.1 }, configValue);
+    const repair = await fetchProvider(repairMessages, { ...options, temperature: 0.1 }, configValue, apiKey);
     usage.tokensIn += repair.usage.tokensIn;
     usage.tokensOut += repair.usage.tokensOut;
     parsed = parseJsonText(repair.content);
@@ -791,7 +871,7 @@ async function requestStructured(task, input, schema, promptInput) {
 /* Task handlers                                                       */
 /* ------------------------------------------------------------------ */
 
-async function handleDocGenerate(input) {
+async function handleDocGenerate(input, apiKey) {
   assertAiSensitive(input);
   const promptInput = {
     ...input,
@@ -799,11 +879,11 @@ async function handleDocGenerate(input) {
     memo: maskForRemote(input.memo).text,
     evidence: input.evidence.map((item) => ({ ...item, text: maskForRemote(item.text).text })),
   };
-  const result = await requestStructured('docGenerate', input, RemoteDocSchema, promptInput);
+  const result = await requestStructured('docGenerate', input, RemoteDocSchema, promptInput, apiKey);
   return { data: sanitizeDocResult(result.data, promptInput), usage: result.usage, model: result.model };
 }
 
-async function handlePolicyAsk(input) {
+async function handlePolicyAsk(input, apiKey) {
   assertPolicyQuestionSafe(input);
   const guard = policyGuard(input.question);
   if (guard) {
@@ -830,11 +910,11 @@ async function handlePolicyAsk(input) {
     question: maskForRemote(input.question).text,
     evidence: input.evidence.map((item) => ({ ...item, text: maskForRemote(item.text).text })),
   };
-  const result = await requestStructured('policyAsk', input, RemotePolicySchema, promptInput);
+  const result = await requestStructured('policyAsk', input, RemotePolicySchema, promptInput, apiKey);
   return { data: sanitizePolicyResult(result.data, promptInput), usage: result.usage, model: result.model };
 }
 
-async function handleNoticeExtract(input) {
+async function handleNoticeExtract(input, apiKey) {
   assertAiSensitive(input);
   const promptInput = {
     ...input,
@@ -845,12 +925,12 @@ async function handleNoticeExtract(input) {
       quote: candidate.quote ? maskForRemote(candidate.quote).text : undefined,
     })),
   };
-  const result = await requestStructured('noticeExtract', input, RemoteNoticeSchema, promptInput);
+  const result = await requestStructured('noticeExtract', input, RemoteNoticeSchema, promptInput, apiKey);
   return { data: sanitizeNoticeResult(result.data, promptInput), usage: result.usage, model: result.model };
 }
 
-async function handleBriefingGenerate(input) {
-  const result = await requestStructured('briefingGenerate', input, RemoteBriefingSchema, input);
+async function handleBriefingGenerate(input, apiKey) {
+  const result = await requestStructured('briefingGenerate', input, RemoteBriefingSchema, input, apiKey);
   return { data: result.data, usage: result.usage, model: result.model };
 }
 
@@ -882,9 +962,11 @@ export async function handleAiRequest(req, res) {
   if (req.method === 'GET') {
     const cfg = config();
     return sendJson(res, 200, {
-      configured: cfg.configured,
-      mode: cfg.configured ? 'remote' : 'local',
-      model: cfg.configured ? cfg.model : 'local-rule-v1',
+      provider: PROVIDER,
+      model: cfg.model,
+      mode: cfg.available ? 'byok' : 'local',
+      requiresUserKey: true,
+      available: cfg.available,
       tasks: Object.keys(TASKS),
     });
   }
@@ -896,6 +978,15 @@ export async function handleAiRequest(req, res) {
     rateLimit(req);
     const payload = await readJsonBody(req);
     const task = typeof payload.task === 'string' ? payload.task : '';
+    if (task === 'verifyKey') {
+      const cfg = config();
+      if (!cfg.available) {
+        throw new AiError('AI_UNAVAILABLE', 'AI 데스크가 잠깐 쉬고 있어요.', 503, true);
+      }
+      const apiKey = readUserApiKey(req);
+      const verified = await verifyGeminiKey(apiKey, cfg);
+      return sendJson(res, 200, { ok: true, provider: PROVIDER, model: verified.model });
+    }
     const entry = TASK_SCHEMAS[task];
     const handler = HANDLERS[task];
     if (!entry || !handler) {
@@ -905,8 +996,9 @@ export async function handleAiRequest(req, res) {
     if (!parsedInput.success) {
       throw new AiError('AI_BAD_INPUT', 'AI 요청 형식이 올바르지 않습니다.', 400);
     }
+    const apiKey = readUserApiKey(req);
     const started = Date.now();
-    const result = await handler(parsedInput.data);
+    const result = await handler(parsedInput.data, apiKey);
     console.log(
       `[ai] ${task} ok ${Date.now() - started}ms in=${result.usage.tokensIn} out=${result.usage.tokensOut}`,
     );
@@ -914,7 +1006,7 @@ export async function handleAiRequest(req, res) {
       data: result.data,
       usage: result.usage,
       model: result.model,
-      provider: result.provider ?? 'opencode',
+      provider: result.provider ?? PROVIDER,
     });
   } catch (error) {
     if (error instanceof AiError) {

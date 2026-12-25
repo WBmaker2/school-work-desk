@@ -11,7 +11,7 @@
 | 프론트엔드 | React 19 + TypeScript + Vite |
 | 백엔드 | Firebase Functions v2 (Node 20, `asia-northeast3`) |
 | 데이터 | Firebase Auth, Firestore, Storage, Hosting, App Check |
-| AI | DeepSeek V4.1 Flash (`deepseek-v4.1-flash`), OpenCode OpenAI 호환 API |
+| AI | Gemini 3.5 Flash Lite (`gemini-3.5-flash-lite`), 사용자별 Gemini API 키(BYOK) |
 | 앱 범위 | **학교 내부 업무용**. 학생·학부모 공개용 아님 |
 | 프로젝트 경로 | `/Volumes/ External Drive 256G/Dev2/opencode/school-work-desk` |
 | 상태 | 검토용. `17. 확정 사항과 남은 이슈`를 먼저 확인한다. |
@@ -473,15 +473,15 @@ AI → 구조화된 문서 JSON/Markdown
 [Callable Functions]
   │ auth → school → role → sensitivity → quota → validation
   ▼
-[OpenCode API]
-  │ https://opencode.ai/inference/go/v1/chat/completions
+[Gemini API]
+  │ https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
   ▼
-[DeepSeek V4.1 Flash]
+[Gemini 3.5 Flash Lite]
 ```
 
 - 브라우저는 AI API를 직접 호출하지 않는다.
 - 모든 AI 요청은 Functions를 통과한다.
-- 키는 서버에서만 사용하고, 클라이언트·로그에 노출하지 않는다.
+- API 키는 사용자가 설정에서 연결한 자기 키(BYOK)를 요청 때만 전달받고 서버에 저장·로그하지 않는다.
 - 민감도 게이트를 Functions에서 한 번 더 확인한다. 클라이언트가 보낸 민감도 값을 신뢰하지 않는다.
 
 ### 7.2 함수 목록
@@ -1175,7 +1175,7 @@ schools/{schoolId}/sensitive/{docId}      ← 빨강 전용
 
 ### 13.6 AI 제공자
 
-- DeepSeek V4.1 Flash는 문서상 제로 리텐션(ZDR)이며 학습에 사용하지 않는다.
+- Gemini 3.5 Flash Lite는 사용자가 연결한 Gemini API 키로 호출하며, 서버에 공용 키를 두지 않는다.
 - 그래도 민감 정보는 보내지 않는다.
 - 학교 개인정보 보호 지침과 교육청 지침을 확인한다.
 
@@ -1380,7 +1380,7 @@ school-work-desk/
     src/
       index.ts
       ai/
-        opencode.ts
+        gemini.ts
         parse.ts
         prompts.ts
       doc/
@@ -1457,7 +1457,7 @@ school-work-desk/
 | 규정 | 학교 규정집 + 교육청 지침 10개 |
 | 마감 | 텍스트/PDF 공지 |
 | 로그인 | Google + 학교 workspace |
-| AI | DeepSeek V4.1 Flash |
+| AI | Gemini 3.5 Flash Lite (사용자별 BYOK) |
 | HWPX | kordoc 기반 생성·채우기 |
 
 ### 17.2 남은 이슈

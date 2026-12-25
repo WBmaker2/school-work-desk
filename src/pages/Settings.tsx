@@ -5,15 +5,18 @@ import {
   CheckCircle2,
   Database,
   Download,
+  ExternalLink,
   FileCheck2,
   FileText,
   History,
   Info,
+  KeyRound,
   LockKeyhole,
   RotateCcw,
   Settings as SettingsIcon,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Users,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -43,8 +46,8 @@ import { formatCurrencyUSD, downloadBlob, safeFilename } from '../lib/utils';
 import { firstUpdateDate, updateLogSections } from '../lib/updatelog';
 import { useAppStore } from '../store/useAppStore';
 import { useAiStatus } from '../lib/ai/useAiStatus';
-import { AdminApiError, updateMyAffiliation, updateWorkspaceSchool } from '../lib/adminApi';
-import { STATIC_DEMO } from '../lib/deployment';
+import { clearGeminiKey, getGeminiKey, isValidGeminiKeyFormat, maskGeminiKey, setGeminiKey } from '../lib/ai/byok';
+import { getAiStatus, RemoteAiError, verifyGeminiApiKey } from '../lib/ai/remote';
 import type { AiUsageRecord, AppSettings, Role } from '../types';
 
 type SettingsTab = 'school' | 'templates' | 'usage' | 'audit' | 'data';
@@ -68,7 +71,6 @@ export default function Settings() {
   const workspaceSchool = useAppStore((state) => state.workspaceSchool);
   const updateSchool = useAppStore((state) => state.updateSchool);
   const setMyAffiliation = useAppStore((state) => state.setMyAffiliation);
-  const setSchoolContext = useAppStore((state) => state.setSchoolContext);
   const updateMemberRole = useAppStore((state) => state.updateMemberRole);
   const updateSettings = useAppStore((state) => state.updateSettings);
   const resetWorkspace = useAppStore((state) => state.resetWorkspace);
@@ -78,10 +80,8 @@ export default function Settings() {
   const [tab, setTab] = useState<SettingsTab>('school');
   const [mySchoolName, setMySchoolName] = useState(affiliation.schoolName);
   const [myDistrict, setMyDistrict] = useState(affiliation.district);
-  const [savingAffiliation, setSavingAffiliation] = useState(false);
   const [workspaceName, setWorkspaceName] = useState(workspaceSchool.name);
   const [workspaceDistrict, setWorkspaceDistrict] = useState(workspaceSchool.district);
-  const [savingSchool, setSavingSchool] = useState(false);
   const myDirty = useRef(false);
   const workspaceDirty = useRef(false);
   const [auditFilter, setAuditFilter] = useState('all');
@@ -91,6 +91,19 @@ export default function Settings() {
   const [quota, setQuota] = useState(settings.dailyAiQuota);
   const [retention, setRetention] = useState(settings.retentionYears);
   const aiStatus = useAiStatus();
+  const [geminiKeyInput, setGeminiKeyInput] = useState('');
+  const [showGeminiKey, setShowGeminiKey] = useState(false);
+  const [replaceKeyOpen, setReplaceKeyOpen] = useState(false);
+  const [savingKey, setSavingKey] = useState(false);
+  const [verifyingKey, setVerifyingKey] = useState(false);
+  const [keyFeedback, setKeyFeedback] = useState<{ tone: 'success' | 'danger' | 'info'; message: string } | null>(null);
+
+  useEffect(() => {
+    setGeminiKeyInput('');
+    setShowGeminiKey(false);
+    setReplaceKeyOpen(false);
+    setKeyFeedback(null);
+  }, [session.uid]);
 
   useEffect(() => {
     if (myDirty.current) return;
@@ -106,6 +119,15 @@ export default function Settings() {
 
   const aiProvider = settings.aiProvider ?? 'auto';
   const remoteActive = aiProvider !== 'local' && aiStatus.configured;
+  const storedGeminiKey = getGeminiKey(session.uid);
+  const hasStoredKey = Boolean(storedGeminiKey);
+  const statusDescription = !aiStatus.serverAvailable
+    ? 'AI 서버를 사용할 수 없어 로컬 규칙 엔진으로 동작합니다.'
+    : !hasStoredKey
+      ? `아직 Gemini API 키가 연결되지 않았습니다. 키를 연결하면 ${aiStatus.model} 모델로 문서 초안·규정 답변·공지 추출·브리핑을 처리합니다.`
+      : aiProvider === 'local'
+        ? 'Gemini API 키가 연결되어 있지만 지금은 로컬만 사용하도록 설정되어 있습니다.'
+        : '내 Gemini API 키로 원격 AI를 사용합니다. 요청할 때만 키가 서버를 거쳐 Gemini로 전달되며 서버에 보관하지 않습니다.';
 
   const isAdmin = session.role === 'admin';
   const canViewSchool = session.role !== 'teacher';
@@ -160,86 +182,111 @@ export default function Settings() {
     showToast({ tone: 'success', title: '백업 파일을 내려받았습니다', message: '민감한 데이터가 포함될 수 있으니 안전하게 보관하세요.' });
   };
 
-  const saveMyAffiliation = async (nextInput?: { schoolName: string; district: string }) => {
+  const saveMyAffiliation = (nextInput?: { schoolName: string; district: string }) => {
     const next = nextInput ?? { schoolName: mySchoolName.trim(), district: myDistrict.trim() };
-    if (STATIC_DEMO) {
-      setMyAffiliation(next);
-      setMySchoolName(next.schoolName);
-      setMyDistrict(next.district);
-      myDirty.current = false;
-      showToast({
-        tone: 'success',
-        title: next.schoolName || next.district ? '내 소속을 저장했습니다' : '학교 기본 정보를 사용합니다',
-        message: '정적 모드에서는 이 브라우저에만 저장됩니다.',
-      });
-      return;
-    }
-    setSavingAffiliation(true);
-    try {
-      const context = await updateMyAffiliation(next);
-      setSchoolContext({
-        workspace: { name: context.school.name, district: context.school.district },
-        mine: context.mine,
-      });
-      setMySchoolName(context.mine.schoolName);
-      setMyDistrict(context.mine.district);
-      myDirty.current = false;
-      showToast({
-        tone: 'success',
-        title: context.mine.schoolName || context.mine.district ? '내 소속을 저장했습니다' : '학교 기본 정보를 사용합니다',
-        message: '내 화면과 문서 머리말에 적용됩니다.',
-      });
-    } catch (err) {
-      showToast({
-        tone: 'danger',
-        title: '내 소속을 저장하지 못했습니다',
-        message: err instanceof AdminApiError ? err.message : '잠시 후 다시 시도해 주세요.',
-      });
-    } finally {
-      setSavingAffiliation(false);
-    }
+    setMyAffiliation(next);
+    setMySchoolName(next.schoolName);
+    setMyDistrict(next.district);
+    myDirty.current = false;
+    showToast({
+      tone: 'success',
+      title: next.schoolName || next.district ? '내 소속을 저장했습니다' : '학교 기본 정보를 사용합니다',
+      message: '이 브라우저에 저장되어 내 화면과 문서 머리말에 적용됩니다.',
+    });
   };
 
   const clearMyAffiliation = () => {
     setMySchoolName('');
     setMyDistrict('');
-    void saveMyAffiliation({ schoolName: '', district: '' });
+    saveMyAffiliation({ schoolName: '', district: '' });
   };
 
-  const saveSchool = async () => {
+  const saveSchool = () => {
     const next = {
       name: workspaceName.trim() || workspaceSchool.name,
       district: workspaceDistrict.trim() || workspaceSchool.district,
     };
-    if (STATIC_DEMO) {
-      updateSchool(next);
-      workspaceDirty.current = false;
+    updateSchool(next);
+    setWorkspaceName(next.name);
+    setWorkspaceDistrict(next.district);
+    workspaceDirty.current = false;
+    showToast({
+      tone: 'success',
+      title: '학교 기본 정보를 저장했습니다',
+      message: '내 소속을 등록하지 않은 경우 이 기본 정보가 표시됩니다.',
+    });
+  };
+
+  const saveGeminiKey = async () => {
+    const candidate = geminiKeyInput.trim();
+    if (!isValidGeminiKeyFormat(candidate)) {
+      setKeyFeedback({
+        tone: 'danger',
+        message: 'Gemini API 키 형식을 확인해 주세요. Google AI Studio에서 발급한 키를 붙여넣어 주세요.',
+      });
       return;
     }
-    setSavingSchool(true);
+    setSavingKey(true);
+    setKeyFeedback(null);
     try {
-      const context = await updateWorkspaceSchool(next);
-      setSchoolContext({
-        workspace: { name: context.school.name, district: context.school.district },
-        mine: context.mine,
-      });
-      setWorkspaceName(context.school.name);
-      setWorkspaceDistrict(context.school.district);
-      workspaceDirty.current = false;
-      showToast({
-        tone: 'success',
-        title: '학교 기본 정보를 저장했습니다',
-        message: '내 소속을 등록하지 않은 사용자에게 적용됩니다.',
-      });
+      const verified = await verifyGeminiApiKey(candidate);
+      setGeminiKey(session.uid, candidate);
+      await getAiStatus(true);
+      setGeminiKeyInput('');
+      setShowGeminiKey(false);
+      setReplaceKeyOpen(false);
+      setKeyFeedback({ tone: 'success', message: `Gemini API 키를 연결하고 사용 가능 여부를 확인했습니다. (${verified.model})` });
+      showToast({ tone: 'success', title: 'Gemini API 키를 연결했습니다', message: '이제 내 키로 원격 AI를 사용합니다.' });
     } catch (err) {
-      showToast({
+      if (
+        err instanceof RemoteAiError &&
+        ['AI_AUTH', 'AI_KEY_INVALID', 'AI_MODEL_UNAVAILABLE', 'AI_KEY_REQUIRED'].includes(err.code)
+      ) {
+        setKeyFeedback({ tone: 'danger', message: err.message });
+      } else {
+        setGeminiKey(session.uid, candidate);
+        setGeminiKeyInput('');
+        setReplaceKeyOpen(false);
+        setKeyFeedback({
+          tone: 'info',
+          message: '키를 이 브라우저에 저장했습니다. 다만 지금은 연결 확인을 마치지 못했습니다. 잠시 후 "연결 확인"을 다시 눌러 주세요.',
+        });
+        showToast({
+          tone: 'warn',
+          title: '키를 저장했지만 연결 확인은 보류되었습니다',
+          message: err instanceof Error ? err.message : '잠시 후 다시 확인해 주세요.',
+        });
+      }
+    } finally {
+      setSavingKey(false);
+    }
+  };
+
+  const verifyStoredKey = async () => {
+    if (!storedGeminiKey) return;
+    setVerifyingKey(true);
+    setKeyFeedback(null);
+    try {
+      const verified = await verifyGeminiApiKey(storedGeminiKey);
+      await getAiStatus(true);
+      setKeyFeedback({ tone: 'success', message: `연결 확인 완료 · ${verified.model} 모델을 사용할 수 있습니다.` });
+    } catch (err) {
+      setKeyFeedback({
         tone: 'danger',
-        title: '학교 기본 정보를 저장하지 못했습니다',
-        message: err instanceof AdminApiError ? err.message : '잠시 후 다시 시도해 주세요.',
+        message: err instanceof Error ? err.message : '연결을 확인하지 못했습니다.',
       });
     } finally {
-      setSavingSchool(false);
+      setVerifyingKey(false);
     }
+  };
+
+  const disconnectGeminiKey = () => {
+    clearGeminiKey(session.uid);
+    setGeminiKeyInput('');
+    setShowGeminiKey(false);
+    setReplaceKeyOpen(false);
+    setKeyFeedback({ tone: 'info', message: 'Gemini API 키 연결을 해제했습니다. 이제 로컬 규칙 엔진으로 동작합니다.' });
+    showToast({ tone: 'info', title: 'Gemini API 키 연결을 해제했습니다', message: '이 브라우저에서 내 키를 삭제했습니다.' });
   };
 
   const dataSummary = [
@@ -257,7 +304,7 @@ export default function Settings() {
       <PageHeader
         eyebrow="설정 · 감사"
         title="학교 workspace 설정"
-        description="내 소속, 학교 기본 정보, 멤버 역할, AI 사용량, 감사 로그를 확인합니다. 문서 데이터는 브라우저에, 계정·소속 정보는 Firestore에 저장됩니다."
+        description="내 소속, 학교 기본 정보, 멤버 역할, AI 사용량, 감사 로그를 확인합니다. 모든 데이터는 이 브라우저에 저장됩니다."
         actions={<Badge tone="teal"><Sparkles aria-hidden /> 로컬 파일럿 v0.1</Badge>}
       />
 
@@ -296,11 +343,11 @@ export default function Settings() {
               />
             </Field>
             <div className="form-inline-actions">
-              <Button variant="secondary" onClick={() => void saveMyAffiliation()} loading={savingAffiliation}>
+              <Button variant="secondary" onClick={() => saveMyAffiliation()}>
                 내 소속 저장
               </Button>
               {(mySchoolName || myDistrict || affiliation.schoolName || affiliation.district) && (
-                <Button variant="ghost" onClick={clearMyAffiliation} disabled={savingAffiliation}>
+                <Button variant="ghost" onClick={clearMyAffiliation}>
                   학교 기본 정보 사용
                 </Button>
               )}
@@ -311,9 +358,7 @@ export default function Settings() {
             </p>
             <p className="settings-sync-note">
               <Database aria-hidden />
-              {STATIC_DEMO
-                ? '정적 모드에서는 이 브라우저에만 저장됩니다.'
-                : 'Firestore에 저장되어 내 계정에만 적용됩니다.'}
+              이 브라우저에 저장되어 내 화면과 문서 머리말에 적용됩니다.
             </p>
 
             {isAdmin && (
@@ -323,7 +368,7 @@ export default function Settings() {
                   <strong>학교 기본 정보</strong>
                   <Badge tone="navy">관리자</Badge>
                 </div>
-                <p className="settings-sync-note">소속을 등록하지 않은 사용자와 새 사용자에게 적용됩니다.</p>
+                <p className="settings-sync-note">소속을 등록하지 않은 경우 이 기본 정보가 표시됩니다.</p>
                 <Field label="기본 학교 이름" htmlFor="settings-workspace-name">
                   <Input
                     id="settings-workspace-name"
@@ -345,13 +390,13 @@ export default function Settings() {
                   />
                 </Field>
                 <div className="form-inline-actions">
-                  <Button variant="secondary" onClick={() => void saveSchool()} loading={savingSchool}>
+                  <Button variant="secondary" onClick={() => saveSchool()}>
                     학교 기본 정보 저장
                   </Button>
                 </div>
                 <p className="settings-sync-note">
                   <Database aria-hidden />
-                  Firestore에 저장되어 모든 사용자의 기본값으로 적용됩니다.
+                  이 브라우저에 저장되어 기본 학교 정보로 적용됩니다.
                 </p>
               </>
             )}
@@ -360,7 +405,7 @@ export default function Settings() {
               <div><dt>학교 ID</dt><dd className="mono">{school.id}</dd></div>
               <div><dt>workspace 시작</dt><dd>{formatShortKorean(school.createdAt.slice(0, 10))}</dd></div>
               <div><dt>현재 사용자</dt><dd>{session.name} · {ROLE_META[session.role].label}</dd></div>
-              <div><dt>AI 모드</dt><dd>로컬 규칙 엔진</dd></div>
+              <div><dt>AI 모드</dt><dd>{remoteActive ? `원격 AI · ${aiStatus.model}` : '로컬 규칙 엔진'}</dd></div>
             </dl>
           </Panel>
 
@@ -397,7 +442,7 @@ export default function Settings() {
                 </div>
               ))}
             </div>
-            <div className="settings-note"><Info aria-hidden /> 실제 배포에서는 Google 계정 초대와 학교 코드 입장으로 바뀝니다.</div>
+            <div className="settings-note"><Info aria-hidden /> 학교·멤버 정보는 이 브라우저에 저장되며, 로그인 없이 바로 사용할 수 있습니다.</div>
           </Panel>
         </div>
 
@@ -453,16 +498,18 @@ export default function Settings() {
       </TabPanel>
 
       <TabPanel value="usage">
-        <Panel title="AI 연결" subtitle="원격 AI가 연결되면 초안·규정 답변·공지 추출을 서버를 거쳐 처리합니다.">
+        <Panel title="AI 연결 (BYOK)" subtitle="각 사용자가 자기 Gemini API 키를 연결해 원격 AI를 사용합니다.">
           <div className="ai-connection">
             <span className={`ai-connection-icon ${remoteActive ? 'is-remote' : 'is-local'}`}><Sparkles aria-hidden /></span>
             <div className="ai-connection-copy">
-              <strong>{remoteActive ? `원격 AI · ${aiStatus.model}` : '로컬 규칙 엔진'}</strong>
-              <span>
-                {aiStatus.configured
-                  ? '서버에 AI 연결이 설정되어 있습니다. 민감도 게이트와 서버 마스킹을 거칩니다.'
-                  : '서버에 AI 연결 설정이 없어 규칙 기반 로컬 엔진으로 동작합니다.'}
-              </span>
+              <strong>
+                {remoteActive
+                  ? `원격 AI · ${aiStatus.model} (내 키)`
+                  : hasStoredKey && aiProvider === 'local'
+                    ? '로컬 규칙 엔진 · 키 연결됨 (로컬만)'
+                    : '로컬 규칙 엔진'}
+              </strong>
+              <span>{statusDescription}</span>
             </div>
             <div className="segmented" role="group" aria-label="AI 연결 방식">
               <button
@@ -470,7 +517,7 @@ export default function Settings() {
                 className={aiProvider === 'auto' ? 'is-active' : ''}
                 onClick={() => updateSettings({ aiProvider: 'auto' })}
               >
-                자동 (원격 우선)
+                자동 (내 키 우선)
               </button>
               <button
                 type="button"
@@ -481,8 +528,94 @@ export default function Settings() {
               </button>
             </div>
           </div>
+
+          <div className="byok-box">
+            {hasStoredKey && !replaceKeyOpen ? (
+              <>
+                <div className="byok-status">
+                  <span className="byok-status-icon"><KeyRound aria-hidden /></span>
+                  <div>
+                    <strong>연결된 Gemini API 키</strong>
+                    <code>{maskGeminiKey(storedGeminiKey)}</code>
+                  </div>
+                  <Badge tone={remoteActive ? 'navy' : 'muted'}>
+                    {remoteActive ? '사용 중' : aiProvider === 'local' ? '로컬만 설정됨' : '연결됨'}
+                  </Badge>
+                </div>
+                <div className="form-inline-actions">
+                  <Button variant="secondary" size="sm" loading={verifyingKey} onClick={() => void verifyStoredKey()}>
+                    연결 확인
+                  </Button>
+                  <Button variant="ghost" size="sm" icon={<KeyRound aria-hidden />} onClick={() => setReplaceKeyOpen(true)}>
+                    키 변경
+                  </Button>
+                  <Button variant="ghost" size="sm" icon={<Trash2 aria-hidden />} onClick={disconnectGeminiKey}>
+                    연결 해제
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void saveGeminiKey();
+                }}
+              >
+                <Field
+                  label="Gemini API 키"
+                  htmlFor="gemini-api-key"
+                  hint={
+                    <>
+                      Google AI Studio에서 발급한 키를 붙여넣으세요. 키는 이 브라우저의 내 계정에만 저장되며 서버에 보관하지 않습니다.{' '}
+                      <a className="byok-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
+                        Google AI Studio에서 키 발급 <ExternalLink aria-hidden />
+                      </a>
+                    </>
+                  }
+                >
+                  <div className="byok-input-row">
+                    <Input
+                      id="gemini-api-key"
+                      type={showGeminiKey ? 'text' : 'password'}
+                      value={geminiKeyInput}
+                      onChange={(event) => setGeminiKeyInput(event.target.value)}
+                      placeholder="AIza..."
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                    <Button variant="ghost" size="sm" onClick={() => setShowGeminiKey((value) => !value)}>
+                      {showGeminiKey ? '숨기기' : '보기'}
+                    </Button>
+                  </div>
+                </Field>
+                <div className="form-inline-actions">
+                  <Button type="submit" variant="primary" loading={savingKey} icon={<KeyRound aria-hidden />}>
+                    키 연결하고 확인
+                  </Button>
+                  {hasStoredKey && (
+                    <Button variant="ghost" size="sm" onClick={() => setReplaceKeyOpen(false)}>
+                      취소
+                    </Button>
+                  )}
+                </div>
+              </form>
+            )}
+            {keyFeedback && (
+              <p className={`byok-feedback is-${keyFeedback.tone}`} role={keyFeedback.tone === 'danger' ? 'alert' : 'status'}>
+                {keyFeedback.tone === 'success' ? (
+                  <CheckCircle2 aria-hidden />
+                ) : keyFeedback.tone === 'danger' ? (
+                  <AlertTriangle aria-hidden />
+                ) : (
+                  <Info aria-hidden />
+                )}
+                <span>{keyFeedback.message}</span>
+              </p>
+            )}
+          </div>
+
           <p className="muted small ai-connection-note">
-            원격 AI가 응답하지 않으면 로컬 엔진으로 자동 전환됩니다. 빨강 등급 문서는 어느 방식에서도 AI로 보내지 않습니다.
+            원격 AI가 응답하지 않으면 로컬 엔진으로 자동 전환됩니다. 빨강 등급 문서는 어느 방식에서도 AI로 보내지 않습니다. Gemini API 사용량·요금은 각자 연결한 Google 계정 기준으로 청구됩니다.
           </p>
           {canViewAudit && (
             <Link to="/quality" className="btn btn-secondary btn-sm">
@@ -665,7 +798,7 @@ export default function Settings() {
           <div className="pilot-notes">
             <div><ShieldCheck aria-hidden /><div><strong>민감도 게이트</strong><p>빨강 문서 AI 차단, 노랑 문서 마스킹 확인은 로컬에서도 동일하게 동작합니다.</p></div></div>
             <div><Database aria-hidden /><div><strong>저장 위치</strong><p>현재 데이터는 이 브라우저에만 저장됩니다. Firebase 이전 시 Firestore·Storage·Functions로 옮깁니다.</p></div></div>
-            <div><LockKeyhole aria-hidden /><div><strong>실제 배포 전</strong><p>Google OAuth, 학교 workspace, 서버 측 민감도 재확인, 감사 로그 쓰기 권한을 Functions로 고정해야 합니다.</p></div></div>
+            <div><LockKeyhole aria-hidden /><div><strong>AI 키 보호</strong><p>Gemini API key는 이 브라우저에만 저장되고 서버에 보관하지 않습니다. 요청 때만 서버를 거쳐 Gemini로 전달됩니다.</p></div></div>
             <div><Info aria-hidden /><div><strong>HWPX 검증</strong><p>로컬 Node 서버의 kordoc이 실제 .hwpx를 만들고 구조를 검증합니다. 배포 시 같은 파이프라인을 서버로 옮깁니다.</p></div></div>
           </div>
         </Panel>
@@ -678,12 +811,12 @@ export default function Settings() {
         open={resetOpen}
         onClose={() => setResetOpen(false)}
         title="workspace 데이터를 초기화할까요?"
-        description="현재 브라우저의 문서·규정·공지·업무·감사 기록이 모두 사라지고, 빈 workspace로 돌아갑니다. 계정과 소속 정보는 유지됩니다."
+        description="현재 브라우저의 문서·규정·공지·업무·감사 기록이 모두 사라지고, 빈 workspace로 돌아갑니다."
         size="md"
         footer={
           <>
             <Button variant="secondary" onClick={() => setResetOpen(false)}>취소</Button>
-            <Button variant="danger" onClick={() => { resetWorkspace(); navigate('/login'); }}>초기화하고 로그인으로</Button>
+            <Button variant="danger" onClick={() => { resetWorkspace(); navigate('/desk'); }}>초기화하고 대시보드로</Button>
           </>
         }
       >

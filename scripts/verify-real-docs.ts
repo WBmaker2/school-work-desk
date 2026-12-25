@@ -166,7 +166,10 @@ async function policyChecks(): Promise<{ checks: Check[]; results: Array<Record<
       try {
         const response = await fetch(`${APP_BASE}/api/ai`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(process.env.GEMINI_API_KEY?.trim() ? { 'x-byok-gemini-key': process.env.GEMINI_API_KEY.trim() } : {}),
+          },
           body: JSON.stringify({ task: 'policyAsk', input: { question: item.question, sensitivity: 'green', evidence } }),
         });
         lastPayload = await response.json();

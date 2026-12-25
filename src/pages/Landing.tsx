@@ -6,6 +6,7 @@ import {
   FileDown,
   FileText,
   History,
+  KeyRound,
   LockKeyhole,
   Quote,
   Scale,
@@ -13,13 +14,13 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { GeminiKeyDialog } from '../components/GeminiKeyDialog';
 import { UpdateLogModal } from '../components/UpdateLogModal';
 import { SensitivityBadge } from '../components/ui';
 import { updateLogSections } from '../lib/updatelog';
 import { REPO_URL, STATIC_DEMO } from '../lib/deployment';
 import { formatKoreanDate } from '../lib/dates';
-import { useAppStore } from '../store/useAppStore';
 
 const ROOMS = [
   {
@@ -57,8 +58,9 @@ const ROOMS = [
 ];
 
 export default function Landing() {
-  const session = useAppStore((state) => state.session);
+  const navigate = useNavigate();
   const [updateOpen, setUpdateOpen] = useState(false);
+  const [keyOpen, setKeyOpen] = useState(false);
   const latest = updateLogSections[0];
 
   return (
@@ -81,8 +83,10 @@ export default function Landing() {
           </button>
         </nav>
         <div className="landing-nav-actions">
-          <Link to={session ? '/desk' : '/login'} className="btn btn-secondary btn-sm">로그인</Link>
-          <Link to={session ? '/desk' : '/login'} className="btn btn-primary btn-sm btn-pulse">
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setKeyOpen(true)}>
+            <KeyRound aria-hidden /> 제미나이 API key 입력
+          </button>
+          <Link to="/desk" className="btn btn-primary btn-sm btn-pulse">
             교무실 들어가기 <ArrowRight aria-hidden />
           </Link>
         </div>
@@ -105,7 +109,7 @@ export default function Landing() {
               공지 속 마감은 <strong>마감 레이더</strong>에서. 서로 다른 폴더를 오가지 않아도 됩니다.
             </p>
             <div className="hero-actions">
-              <Link to={session ? '/desk' : '/login'} className="btn btn-primary btn-lg btn-pulse">
+              <Link to="/desk" className="btn btn-primary btn-lg btn-pulse">
                 업무 데스크 열기 <ArrowRight aria-hidden />
               </Link>
               <a href="#rooms" className="btn btn-ghost btn-lg">
@@ -218,7 +222,7 @@ export default function Landing() {
                     <li key={bullet}><Check aria-hidden /> {bullet}</li>
                   ))}
                 </ul>
-                <Link to={session ? room.to : '/login'} className="room-card-link">
+                <Link to={room.to} className="room-card-link">
                   방 열어 보기 <ArrowRight aria-hidden />
                 </Link>
               </article>
@@ -276,7 +280,7 @@ export default function Landing() {
               교사가 고른 등급을 클라이언트에서만 믿지 않습니다. 모든 AI 입력은 민감도 게이트를 한 번 더 확인하고,
               노랑 문서는 이름·연락처·학번을 마스킹한 미리보기를 거칩니다.
             </p>
-            <Link to={session ? '/settings' : '/login'} className="text-link text-link-on-dark">
+            <Link to="/settings" className="text-link text-link-on-dark">
               감사 로그와 보존 기준 보기 <ArrowRight aria-hidden />
             </Link>
           </div>
@@ -369,10 +373,15 @@ export default function Landing() {
         <section className="landing-cta">
           <Sparkles aria-hidden />
           <h2>오늘의 문서와 마감을<br />한 화면에서 시작하세요.</h2>
-          <p>등록된 Google 계정으로 로그인해 학교 문서·규정·공지를 한곳에서 관리하세요.</p>
-          <Link to={session ? '/desk' : '/login'} className="btn btn-primary btn-lg btn-pulse">
-            교무실 들어가기 <ArrowRight aria-hidden />
-          </Link>
+          <p>제미나이 API key를 연결하면 문서·규정·공지에 Gemini 3.5 Flash Lite를 사용할 수 있습니다. 키 없이도 로컬 엔진으로 바로 시작할 수 있습니다.</p>
+          <div className="landing-cta-actions">
+            <Link to="/desk" className="btn btn-primary btn-lg btn-pulse">
+              교무실 들어가기 <ArrowRight aria-hidden />
+            </Link>
+            <button type="button" className="btn btn-secondary btn-lg" onClick={() => setKeyOpen(true)}>
+              <KeyRound aria-hidden /> 제미나이 API key 입력
+            </button>
+          </div>
         </section>
       </main>
 
@@ -384,11 +393,19 @@ export default function Landing() {
         <p>학생·학부모 공개용이 아닌 학교 내부 업무 도구입니다. AI 결과는 교사 확인 전에는 확정되지 않습니다.</p>
         <div className="landing-footer-links">
           <button type="button" className="text-link" onClick={() => setUpdateOpen(true)}>업데이트 내역</button>
-          <Link to="/login" className="text-link">로그인</Link>
+          <button type="button" className="text-link" onClick={() => setKeyOpen(true)}>제미나이 API key 입력</button>
         </div>
       </footer>
 
       <UpdateLogModal open={updateOpen} onClose={() => setUpdateOpen(false)} />
+      <GeminiKeyDialog
+        open={keyOpen}
+        onClose={() => setKeyOpen(false)}
+        onConnected={() => {
+          setKeyOpen(false);
+          navigate('/desk');
+        }}
+      />
     </div>
   );
 }

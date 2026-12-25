@@ -4,7 +4,6 @@ import { handleAiRequest } from './src/ai.mjs';
 import { handleHwpxRequest } from './src/hwpx.mjs';
 import { handleAdminRequest } from './src/admin.mjs';
 
-const opencodeApiKey = defineSecret('OPENCODE_API_KEY');
 const masterAdminEmails = defineSecret('MASTER_ADMIN_EMAILS');
 
 const runtime = {
@@ -38,7 +37,6 @@ export const ai = onRequest(
   {
     ...runtime,
     memory: '1GiB',
-    secrets: [opencodeApiKey],
   },
   async (req, res) => {
     try {

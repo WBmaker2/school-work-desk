@@ -1,5 +1,7 @@
 # 실제 원격 AI 품질 평가·Firebase Functions 이전 계획
 
+> 2026-12-20 전환 메모: 공용 OpenCode/DeepSeek 키 연결은 제거하고 사용자별 Gemini API 키(BYOK, `gemini-3.5-flash-lite`) 방식으로 바꿨습니다. 아래 내용은 전환 전 기록입니다.
+
 | 항목 | 내용 |
 |---|---|
 | 문서 버전 | 1.0 |

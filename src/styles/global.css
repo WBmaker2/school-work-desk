@@ -13471,6 +13471,281 @@ table {
   margin-top: 10px;
 }
 
+.byok-box {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.byok-box form {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.byok-box form .field {
+  width: 100%;
+}
+
+.byok-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.byok-input-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.byok-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.byok-status-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.byok-status-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.byok-status > div {
+  display: grid;
+  flex: 1;
+  min-width: 160px;
+  gap: 2px;
+}
+
+.byok-status strong {
+  font-size: 0.82rem;
+}
+
+.byok-status code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.byok-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.byok-feedback svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.byok-feedback.is-success {
+  color: var(--teal);
+}
+
+.byok-feedback.is-danger {
+  color: var(--red);
+}
+
+.byok-feedback.is-info {
+  color: var(--ink-soft);
+}
+
+.byok-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--room-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.byok-link svg {
+  width: 13px;
+  height: 13px;
+}
+
+.gemini-key-dialog {
+  display: grid;
+  gap: 14px;
+}
+
+.gemini-key-guide {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.gemini-key-guide strong {
+  font-size: 0.86rem;
+}
+
+.gemini-key-guide ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  list-style: decimal;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.gemini-key-guide code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.gemini-studio-link {
+  width: 100%;
+  justify-content: center;
+}
+
+.gemini-studio-link svg {
+  width: 16px;
+  height: 16px;
+}
+
+.gemini-key-note {
+  line-height: 1.55;
+}
+
+.gemini-key-dialog .byok-box {
+  margin-top: 0;
+}
+
+.gemini-connection-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--line-faint);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.gemini-connection-check svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.gemini-connection-check.is-checking,
+.gemini-connection-check.is-idle {
+  color: var(--ink-soft);
+}
+
+.gemini-connection-check.is-ok {
+  border-color: color-mix(in srgb, var(--teal) 25%, var(--line));
+  background: color-mix(in srgb, var(--teal-soft) 55%, var(--surface));
+  color: var(--teal);
+}
+
+.gemini-connection-check.is-error {
+  border-color: color-mix(in srgb, var(--red) 25%, var(--line));
+  background: color-mix(in srgb, var(--red-soft) 55%, var(--surface));
+  color: var(--red);
+}
+
+.gemini-entry-card {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 12px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.gemini-entry-copy {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.gemini-entry-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--navy-soft);
+  color: var(--navy);
+}
+
+.gemini-entry-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.gemini-entry-copy > div {
+  display: grid;
+  gap: 1px;
+}
+
+.gemini-entry-copy strong {
+  font-size: 0.8rem;
+}
+
+.gemini-entry-copy span:not(.gemini-entry-icon) {
+  color: var(--ink-faint);
+  font-size: 0.65rem;
+  line-height: 1.45;
+}
+
+.gemini-entry-btn,
+.gemini-entry-skip {
+  width: 100%;
+  justify-content: center;
+}
+
+.gemini-entry-skip {
+  margin-bottom: 12px;
+}
+
+.landing-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
 /* ==========================================================================
    Pilot quality console
    ========================================================================== */

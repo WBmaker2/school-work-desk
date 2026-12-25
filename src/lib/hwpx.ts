@@ -1,3 +1,4 @@
+import { authHeaders } from './apiAuth';
 import { assertHwpxAvailable } from './deployment';
 
 export interface HwpxValidation {
@@ -20,7 +21,7 @@ async function request(payload: Record<string, unknown>, timeoutMs = 120000): Pr
   try {
     return await fetch('/api/hwpx', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });

@@ -8,6 +8,11 @@ import { askPolicy, searchChunks } from '../src/lib/ai/localPolicy';
 
 const run = promisify(execFile);
 const APP_BASE = (process.env.REAL_APP_BASE ?? 'https://school-work-desk-app.web.app').replace(/\/+$/, '');
+// 배포된 앱을 점검할 때는 등록된 계정의 Firebase ID 토큰이 필요하다.
+const API_HEADERS = {
+  'Content-Type': 'application/json',
+  ...(process.env.SCHOOL_DESK_ID_TOKEN ? { Authorization: `Bearer ${process.env.SCHOOL_DESK_ID_TOKEN}` } : {}),
+};
 const HWPX_PATH =
   process.env.REAL_HWPX ?? '/Volumes/ External Drive 256G/Download-Ex/2026학년도 겨울 현장체험학습 계획서.hwpx';
 
@@ -20,7 +25,7 @@ async function hwpxChecks(): Promise<{ checks: Check[]; summary: Record<string, 
   const fileBase64 = (await readFile(HWPX_PATH)).toString('base64');
   const inspectResponse = await fetch(`${APP_BASE}/api/hwpx`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: API_HEADERS,
     body: JSON.stringify({ action: 'inspect', fileBase64, filename }),
   });
   const inspection = await inspectResponse.json();
@@ -34,7 +39,7 @@ async function hwpxChecks(): Promise<{ checks: Check[]; summary: Record<string, 
   };
   const fillResponse = await fetch(`${APP_BASE}/api/hwpx`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: API_HEADERS,
     body: JSON.stringify({ action: 'fill', fileBase64, filename, values, preview: true }),
   });
   const preview = await fillResponse.json();
@@ -54,7 +59,7 @@ async function hwpxChecks(): Promise<{ checks: Check[]; summary: Record<string, 
   try {
     const downloadResponse = await fetch(`${APP_BASE}/api/hwpx`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: API_HEADERS,
       body: JSON.stringify({ action: 'fill', fileBase64, filename, values, preview: false }),
     });
     const blob = Buffer.from(await downloadResponse.arrayBuffer());
@@ -166,7 +171,7 @@ async function policyChecks(): Promise<{ checks: Check[]; results: Array<Record<
       try {
         const response = await fetch(`${APP_BASE}/api/ai`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: API_HEADERS,
           body: JSON.stringify({ task: 'policyAsk', input: { question: item.question, sensitivity: 'green', evidence } }),
         });
         lastPayload = await response.json();

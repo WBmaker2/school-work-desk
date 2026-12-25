@@ -501,4 +501,4 @@ export async function handleAdminRequest(req, res) {
   }
 }
 
-export { MASTER_EMAILS, isMasterEmail };
+export { MASTER_EMAILS, auth, db, isMasterEmail };

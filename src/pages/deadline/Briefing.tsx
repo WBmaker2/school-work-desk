@@ -23,7 +23,7 @@ import {
   weekStartOfWeek,
 } from '../../lib/dates';
 import { buildBriefing } from '../../lib/ai/localBriefing';
-import { generateBriefingRemote, getAiStatus } from '../../lib/ai/remote';
+import { generateBriefingRemote, getAiStatus, remoteFailureTitle } from '../../lib/ai/remote';
 import { openPrintPreview } from '../../lib/print';
 import { wait } from '../../lib/utils';
 import { useAppStore } from '../../store/useAppStore';
@@ -100,11 +100,11 @@ export default function Briefing() {
         model = remote.model;
         tokensIn = remote.usage.tokensIn;
         tokensOut = remote.usage.tokensOut;
-      } catch {
+      } catch (remoteError) {
         fallbackUsed = true;
         showToast({
           tone: 'warn',
-          title: '원격 AI가 잠시 불안정합니다',
+          title: remoteFailureTitle(remoteError),
           message: '로컬 엔진으로 브리핑을 만들었습니다.',
         });
       }

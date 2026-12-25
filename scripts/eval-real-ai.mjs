@@ -11,6 +11,11 @@
  */
 
 const BASE_URL = (process.env.AI_EVAL_BASE_URL ?? 'http://127.0.0.1:5173').replace(/\/+$/, '');
+// 배포된 앱을 점검할 때는 등록된 계정의 Firebase ID 토큰이 필요하다.
+const API_HEADERS = {
+  'Content-Type': 'application/json',
+  ...(process.env.SCHOOL_DESK_ID_TOKEN ? { Authorization: `Bearer ${process.env.SCHOOL_DESK_ID_TOKEN}` } : {}),
+};
 
 const FIELD_TRIP_EVIDENCE = [
   {
@@ -202,7 +207,7 @@ async function main() {
     const started = Date.now();
     const response = await fetch(`${BASE_URL}/api/ai`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: API_HEADERS,
       body: JSON.stringify({ task: testCase.task, input: testCase.input }),
     });
     const payload = await response.json();

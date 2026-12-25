@@ -2,7 +2,8 @@ import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import { handleAiRequest } from './src/ai.mjs';
 import { handleHwpxRequest } from './src/hwpx.mjs';
-import { handleAdminRequest } from './src/admin.mjs';
+import { auth, db, handleAdminRequest } from './src/admin.mjs';
+import { createAccessGate, dailyLimitsFrom, withAccess } from './src/access.mjs';
 
 const opencodeApiKey = defineSecret('OPENCODE_API_KEY');
 const masterAdminEmails = defineSecret('MASTER_ADMIN_EMAILS');
@@ -13,6 +14,20 @@ const runtime = {
   cors: true,
   invoker: 'public',
 };
+
+// 화면은 같은 주소의 /api 경로를 부르므로 다른 사이트에는 열지 않는다.
+const memberRuntime = {
+  ...runtime,
+  cors: ['https://school-work-desk-app.web.app', 'https://school-work-desk-app.firebaseapp.com'],
+};
+
+const checkAccess = createAccessGate({
+  db,
+  verifyIdToken: (token) => auth.verifyIdToken(token),
+  limits: dailyLimitsFrom(process.env),
+});
+const handleMemberAi = withAccess(checkAccess, 'ai', handleAiRequest);
+const handleMemberHwpx = withAccess(checkAccess, 'hwpx', handleHwpxRequest);
 
 function sendError(res, error) {
   if (res.headersSent) {
@@ -36,13 +51,13 @@ function sendError(res, error) {
 
 export const ai = onRequest(
   {
-    ...runtime,
+    ...memberRuntime,
     memory: '1GiB',
     secrets: [opencodeApiKey],
   },
   async (req, res) => {
     try {
-      await handleAiRequest(req, res);
+      await handleMemberAi(req, res);
     } catch (error) {
       console.error('[ai] unhandled', error instanceof Error ? error.message : error);
       sendError(res, error);
@@ -52,12 +67,12 @@ export const ai = onRequest(
 
 export const hwpx = onRequest(
   {
-    ...runtime,
+    ...memberRuntime,
     memory: '2GiB',
   },
   async (req, res) => {
     try {
-      await handleHwpxRequest(req, res);
+      await handleMemberHwpx(req, res);
     } catch (error) {
       console.error('[hwpx] unhandled', error instanceof Error ? error.message : error);
       sendError(res, error);

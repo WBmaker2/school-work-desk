@@ -30,7 +30,7 @@ import {
   Textarea,
 } from '../../components/ui';
 import { askPolicy, POLICY_SUGGESTIONS } from '../../lib/ai/localPolicy';
-import { askPolicyRemote, buildEvidence, getAiStatus, RemoteAiError } from '../../lib/ai/remote';
+import { askPolicyRemote, buildEvidence, getAiStatus, RemoteAiError, remoteFailureTitle } from '../../lib/ai/remote';
 import { useAiStatus } from '../../lib/ai/useAiStatus';
 import { maskText } from '../../lib/sensitivity';
 import { formatShortKorean, todayISO } from '../../lib/dates';
@@ -122,7 +122,7 @@ export default function PolicyAsk() {
           fallbackUsed = true;
           showToast({
             tone: 'warn',
-            title: '원격 AI가 잠시 불안정합니다',
+            title: remoteFailureTitle(remoteError),
             message: '로컬 규칙 엔진으로 근거를 다시 확인했습니다.',
           });
         }

@@ -9,6 +9,7 @@ import type {
 } from '../../types';
 import { searchChunks } from './localPolicy';
 import { uid, truncate } from '../utils';
+import { authHeaders } from '../apiAuth';
 import { STATIC_DEMO } from '../deployment';
 
 export type AiTask = 'docGenerate' | 'policyAsk' | 'noticeExtract' | 'briefingGenerate';
@@ -120,7 +121,7 @@ export async function remoteRequest<T>(task: AiTask, input: unknown): Promise<Re
   try {
     response = await fetch('/api/ai', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({ task, input }),
       signal: controller.signal,
     });
@@ -136,7 +137,7 @@ export async function remoteRequest<T>(task: AiTask, input: unknown): Promise<Re
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
     const error = (payload as { error?: { code?: string; message?: string; retryable?: boolean } } | null)?.error;
-    if (response.status === 503 || response.status === 401 || error?.code === 'AI_AUTH') {
+    if (response.status === 503 || error?.code === 'AI_AUTH') {
       markRemoteUnavailable();
     }
     throw new RemoteAiError(
@@ -324,6 +325,15 @@ export async function generateBriefingRemote(input: BriefingRemoteInput): Promis
 
 export function isRemoteSettingActive(aiProvider: 'auto' | 'local' | undefined, status: AiStatus): boolean {
   return (aiProvider ?? 'auto') !== 'local' && status.configured;
+}
+
+export function remoteFailureTitle(error: unknown): string {
+  if (error instanceof RemoteAiError) {
+    if (error.code === 'DAILY_LIMIT') return '오늘 원격 AI 사용 한도를 모두 썼습니다';
+    if (error.status === 401) return '원격 AI를 쓰려면 다시 로그인해 주세요';
+    if (error.status === 403) return '이 계정은 원격 AI를 사용할 수 없습니다';
+  }
+  return '원격 AI가 잠시 불안정합니다';
 }
 
 export function shouldFallbackToLocal(error: unknown): boolean {

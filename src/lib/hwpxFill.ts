@@ -1,4 +1,5 @@
 import type { DocumentDraft, HwpxFormTemplate } from '../types';
+import { authHeaders } from './apiAuth';
 import { assertHwpxAvailable, assetUrl } from './deployment';
 import { formatKoreanDate, formatWon } from './dates';
 import { sumBudget } from './budget';
@@ -58,7 +59,7 @@ async function post(payload: Record<string, unknown>, timeoutMs = 120000): Promi
   try {
     return await fetch('/api/hwpx', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
